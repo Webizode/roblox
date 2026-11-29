@@ -13,6 +13,8 @@ export type Track = {
 	start: number,
 	perLevel: number,
 	maxLevel: number,
+	-- a track whose steps are not even: the value at each level from 0 (then start = values[1], perLevel unused)
+	values: { number }?,
 	-- price of level L -> L + 1: base x growth ^ L; with `bend`, from that level on lateGrowth per level instead
 	cost: { base: number, growth: number, bend: number?, lateGrowth: number? },
 	hidden: boolean?,
@@ -69,11 +71,15 @@ function Upgrades.levelOf(levels: { [string]: number }?, id: string, config: Con
 	return Upgrades.clampLevel(id, if levels then levels[id] else 0, config)
 end
 
--- The upgrade's value at `level` (clamped): start + perLevel * level, free of float dust (0.1 * 3 = 0.3).
+-- The upgrade's value at `level` (clamped): start + perLevel * level, free of float dust (0.1 * 3 = 0.3); a track with
+-- `values` takes its value from that list.
 function Upgrades.value(id: string, level: number, config: Config): number
 	local track = config.tracks[id]
 	if not track then
 		return 0
+	end
+	if track.values then
+		return track.values[Upgrades.clampLevel(id, level, config) + 1] or track.start
 	end
 	local raw = track.start + track.perLevel * Upgrades.clampLevel(id, level, config)
 	return math.round(raw * 1e6) / 1e6

@@ -32,5 +32,5 @@ return {
 	glow = { color = "#FF2E3B", brightness = 2.2, range = 9, up = 3, back = 2.2, pulse = 1.6 },
 
 	-- the wanted player's own HUD line "WANTED 7"
-	hud = { textSize = 40, fromTop = 0.2 }, -- design pixels; share of the screen height from the top
+	hud = { fromTop = 0.2 }, -- share of the screen height from the top (the words: the title role, Theme.type)
 }

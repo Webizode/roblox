@@ -62,15 +62,13 @@ local function build()
 	list.SortOrder = Enum.SortOrder.LayoutOrder
 	list.Parent = row
 	icon = Theme.icon("", { Size = UDim2.fromOffset(Look.icon, Look.icon), LayoutOrder = 1, Parent = row })
-	label = Theme.text({
+	-- a big message: the title role with a thick dark outline (Config/Ui.toast stroke)
+	label = Theme.text("title", "m", {
 		Name = "Text",
-		TextSize = Look.textSize,
 		AutomaticSize = Enum.AutomaticSize.XY,
 		LayoutOrder = 2,
 		Parent = row,
-	})
-	local stroke = label:FindFirstChildOfClass("UIStroke") :: UIStroke
-	stroke.Thickness = Look.stroke
+	}, { strokeThickness = Look.stroke })
 
 	Screen.onChanged(function(plan)
 		-- centred over the bottom cluster, `above` design pixels over it

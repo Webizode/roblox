@@ -12,26 +12,31 @@ local function wallet(coins: number, levels: { [string]: number }?)
 end
 
 describe("Upgrades: the config", function()
-	it("every upgrade of the order exists, has 20 to 25 levels (the slots 3) and rising prices", function()
-		for _, id in Config.order do
-			local track = Config.tracks[id]
-			expect(track ~= nil).toBe(true)
-			local levels = if id == "slots" then 3 else track.maxLevel
-			expect(track.maxLevel == levels and levels >= 3 and levels <= 25).toBe(true)
-			expect(id == "slots" or track.maxLevel >= 20).toBe(true)
-			local last = 0
-			for level = 0, track.maxLevel - 1 do
-				local cost = Upgrades.cost(id, level, Config)
-				expect(cost ~= nil).toBe(true)
-				expect(cost :: number).toBeGreaterThan(last)
-				last = cost :: number
+	it(
+		"every upgrade of the order exists, has 20 to 25 levels (the slots 3, the storage 4) and rising prices",
+		function()
+			for _, id in Config.order do
+				local track = Config.tracks[id]
+				expect(track ~= nil).toBe(true)
+				local few = { slots = 3, storage = 4 }
+				local levels = few[id] or track.maxLevel
+				expect(track.maxLevel == levels and levels >= 3 and levels <= 25).toBe(true)
+				expect(few[id] ~= nil or track.maxLevel >= 20).toBe(true)
+				local last = 0
+				for level = 0, track.maxLevel - 1 do
+					local cost = Upgrades.cost(id, level, Config)
+					expect(cost ~= nil).toBe(true)
+					expect(cost :: number).toBeGreaterThan(last)
+					last = cost :: number
+				end
 			end
 		end
-	end)
+	)
 
-	it("the shop shows five upgrades; the sprinkles are prepared but hidden", function()
+	it("the shop shows six upgrades; the sprinkles are prepared but hidden", function()
 		local visible = Upgrades.visible(Config)
-		expect(#visible).toBe(5)
+		expect(#visible).toBe(6)
+		expect(table.find(visible, "storage") ~= nil).toBe(true)
 		expect(table.find(visible, "sprinkles")).toBeNil()
 		expect(Config.tracks.sprinkles.hidden).toBe(true)
 	end)
@@ -51,6 +56,8 @@ describe("Upgrades: the config", function()
 		expect(Upgrades.value("cone", 0, Config)).toBe(20)
 		expect(Upgrades.value("cart", 0, Config)).toBe(1)
 		expect(Upgrades.value("luck", 0, Config)).toBe(0)
+		expect(Config.tracks.storage.start).toBe(ChestConfig.capacity)
+		expect(Upgrades.value("storage", 0, Config)).toBe(ChestConfig.capacity)
 	end)
 
 	it("the top Luck level is exactly the luck source's own cap", function()
@@ -79,14 +86,15 @@ describe("Upgrades: values and prices", function()
 			local cost = Upgrades.cost("cone", level, Config) :: number
 			expect(math.abs(cost - exact) / exact <= 0.05).toBe(true)
 		end
-		-- the prices of 25.11.2026 (Config/Upgrades PRICE)
-		expect(Upgrades.cost("cone", 0, Config)).toBe(43)
-		expect(Upgrades.cost("cone", 11, Config)).toBe(19000)
-		expect(Upgrades.cost("cone", 12, Config)).toBe(33000)
-		expect(Upgrades.cost("cone", 24, Config)).toBe(75000)
+		-- the prices of 27.11.2026 (Config/Upgrades PRICES, one curve per upgrade)
+		expect(Upgrades.cost("cone", 0, Config)).toBe(36)
+		expect(Upgrades.cost("cone", 12, Config)).toBe(26000)
+		expect(Upgrades.cost("cone", 24, Config)).toBe(55000)
 		expect(Upgrades.cost("slots", 0, Config)).toBe(690)
-		expect(Upgrades.cost("slots", 1, Config)).toBe(33000)
-		expect(Upgrades.cost("slots", 2, Config)).toBe(65000)
+		expect(Upgrades.cost("slots", 1, Config)).toBe(22000)
+		expect(Upgrades.cost("slots", 2, Config)).toBe(55000)
+		expect(Upgrades.cost("storage", 0, Config)).toBe(400)
+		expect(Upgrades.cost("storage", 3, Config)).toBe(49000)
 		expect(Upgrades.cost("cone", track.maxLevel, Config)).toBeNil()
 		expect(Upgrades.cost("cone", 1.5, Config)).toBeNil()
 		expect(Upgrades.totalCost("cone", Config)).toBeGreaterThan(Upgrades.cost("cone", 0, Config) :: number)
@@ -236,5 +244,39 @@ describe("Upgrades: the highest level per rebirth (prepared, Config/Upgrades.lev
 		expect(w.upgrades.cone).toBe(10)
 		local reborn = { coins = 1e9, upgrades = { cone = 10 }, rebirths = 1 }
 		expect((Upgrades.buy(reborn, "cone", 10, capped))).toBe(true)
+	end)
+end)
+
+describe("Upgrades: own prices and the Storage upgrade (27.11.2026)", function()
+	it("no two sold upgrades cost the same at the same level in the first ten levels", function()
+		local sold = { "cone", "stability", "cart", "luck" }
+		for level = 1, 10 do
+			local seen = {}
+			for _, id in sold do
+				local cost = Upgrades.cost(id, level, Config) :: number
+				expect(seen[cost]).toBeNil()
+				seen[cost] = true
+			end
+		end
+	end)
+
+	it("Storage holds 50, 75, 100, 150 and 200 scoops, its line reads like the others", function()
+		local room = {}
+		for level = 0, Config.tracks.storage.maxLevel do
+			room[level + 1] = Upgrades.value("storage", level, Config)
+		end
+		expect(table.concat(room, " ")).toBe("50 75 100 150 200")
+		expect(Upgrades.value("storage", 99, Config)).toBe(200)
+		expect(Upgrades.change("storage", 1, Config)).toBe("75 -> 100 scoops")
+		expect(Upgrades.change("storage", 4, Config)).toBe("200 scoops")
+		expect(Upgrades.cost("storage", 4, Config)).toBeNil()
+	end)
+
+	it("Storage is bought like the others", function()
+		local w = wallet(1000, { cone = 0, stability = 0, cart = 0, luck = 0, slots = 0, storage = 0 })
+		local ok = Upgrades.buy(w, "storage", 0, Config)
+		expect(ok).toBe(true)
+		expect(w.upgrades.storage).toBe(1)
+		expect(w.coins).toBe(600)
 	end)
 end)

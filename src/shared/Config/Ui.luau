@@ -118,17 +118,15 @@ return {
 	-- (`icon` across) overhanging the left end, then one row of parts `gap` apart, below the cream glaze (`glaze`: the
 	-- share of the height on top kept free), `padRight` before the right end. The pill is as long as its row, so it never
 	-- shows much empty room; the coins' row is at least `coinsMinRow` long (the number centred in it) and a number longer
-	-- than `coinsMaxRow` gets smaller instead of the pill growing on. Numbers in Theme.fontNumbers at `text`.
+	-- than `coinsMaxRow` gets smaller instead of the pill growing on. Numbers in the number role (coins and count at xl,
+	-- the worth at l, the steady bonus at m; Theme.type).
 	infoPill = {
 		height = 44,
 		icon = 56,
 		gap = 10,
 		padRight = 18,
 		glaze = 0.24,
-		text = 30,
-		worthText = 24,
 		worthIcon = 24,
-		steadyText = 18,
 		-- the coin amount's box: as wide as its characters need (charWidth of the text size each), between these, the
 		-- number scaled into it (never out of the pill, phone test 17.11.2026)
 		coinsMinRow = 64,
@@ -176,6 +174,7 @@ return {
 		purple = "#9B5BF0",
 		pink = "#F25CC8",
 		yellow = "#FFC61E",
+		orange = "#FF8A1E", -- the Storage upgrade's accent (its icon's orange tile)
 		silver = "#D9DDE6",
 		chocolate = "#6A3F2A",
 		locked = "#A9A3A0",
@@ -185,29 +184,87 @@ return {
 		-- inset panels on a window (the Scoop Chest's slots, bonuses and grid): a darker chocolate inside a caramel rim,
 		-- the waffle labels on them, and the warm cream of short hint lines
 		panel = "#4E2C1E",
+		-- the Scoop Chest's purple panels and cells (26.11.2026 reference): a cell's inside from dark at its top to grape
+		grape = "#5A2552",
+		grapeDark = "#2E1130",
 		rim = "#E39A4A",
 		waffleLabel = "#E3942F",
 		hint = "#F7DFA6",
 		shadow = "#000000",
 	},
 
-	-- The fonts of the whole game (Theme.fontMain, Theme.fontText, Theme.fontNumbers; the server's signs and boards read
-	-- them here too). `main` is an Enum.Font name (LuckiestGuy is the family LuckiestGuy.json): the bold cartoon face of
-	-- buttons, titles, badges, the kill feed, hit messages, plot signs and the leaderboard. `text` is a family and a
-	-- weight: Nunito ExtraBold (since 17.11.2026, before Builder Sans ExtraBold) for descriptions and small infos:
-	-- passive texts, card details, hints, the settings, small numbers. `textEnum` is the nearest Enum.Font, only for
-	-- measuring text (TextService:GetTextSize takes no Font).
-	fonts = {
-		main = "LuckiestGuy",
-		text = { family = "rbxasset://fonts/families/Nunito.json", weight = "ExtraBold" },
-		textEnum = "Nunito",
-		-- the number displays (coins, the scoop count, the worth under it, later shop prices): a rounder face, Nunito at
-		-- its heaviest weight (Black); a family and a weight, as no Enum.Font has that weight
-		numbers = { family = "rbxasset://fonts/families/Nunito.json", weight = "Heavy" },
+	-- The text roles of the whole game (Typography, Theme.type; 26.11.2026, before three loose fonts). Every text in
+	-- the game names a role and a step, never a font or a size; the server's signs and boards read the same roles.
+	--
+	-- `faces`: the fonts (only ones Roblox ships). `lift` is how far the font draws its letters above the middle of its
+	-- line, as a share of the text size, measured in Studio on 26.11.2026 (digits and capitals at 100 px in a 120 px
+	-- box): Luckiest Guy keeps room for descenders it hardly uses and draws 14.5 % high; Nunito sits in the middle.
+	-- Theme.type moves the text down by lift times its real size (read from TextBounds, so it also holds for scaled
+	-- text). `capHeight` is how tall capitals and digits are of the size (Luckiest 0.72, Nunito 0.52), `tabular`
+	-- whether all digits are equally wide (measured: Nunito yes, Luckiest no).
+	-- The three faces are the game's fonts from before the roles (27.11.2026: Fredoka One and Nunito Bold were tried
+	-- for a day and dropped): Luckiest Guy for everything loud, Nunito ExtraBold for words, Nunito Black (the family's
+	-- Heavy weight) for numbers.
+	faces = {
+		luckiest = {
+			family = "rbxasset://fonts/families/LuckiestGuy.json",
+			weight = "Regular",
+			enum = "LuckiestGuy",
+			lift = 0.145,
+			capHeight = 0.72,
+			tabular = false,
+			-- its small letters are capitals of another shape (an odd "e"): its words are written in capitals
+			caps = true,
+		},
+		nunitoHeavy = {
+			family = "rbxasset://fonts/families/Nunito.json",
+			weight = "Heavy",
+			enum = "Nunito",
+			lift = 0.005,
+			capHeight = 0.52,
+			tabular = true,
+		},
+		nunitoExtraBold = {
+			family = "rbxasset://fonts/families/Nunito.json",
+			weight = "ExtraBold",
+			enum = "Nunito",
+			lift = 0.005,
+			capHeight = 0.52,
+			tabular = true,
+		},
 	},
-	-- Luckiest Guy keeps room for descenders it hardly uses, so its capitals sit high in their box: words in the main
-	-- font get this share of their box as padding on top (Theme.text, the key badges), which centres them again
-	mainFontLift = 0.14,
+	-- The roles. `steps`: the size in design pixels (1280 x 720) for s, m, l and xl; `min` the smallest size a scaled
+	-- text may shrink to (in screen pixels: a window drawn small on a phone needs room to shrink, phone test in Studio
+	-- 26.11.2026: "Tower Bonus" was cut to "Tower" at a min of 9); `stroke` the chocolate outline round the letters
+	-- (0: none); `padX` the fixed inner space left and right; `align` the default horizontal alignment.
+	--   title    window titles, banners, the big messages (Luckiest Guy)
+	--   heading  names and section headings (Luckiest Guy, smaller and with a thinner outline than a title)
+	--   button   the words on buttons (Luckiest Guy)
+	--   body     descriptions and hints (Nunito ExtraBold)
+	--   number   coins, prices, counts, percentages: every digit equally wide (Nunito Black); a step bigger than the
+	--            words round it, as Nunito's digits are only 0.52 of its size against Luckiest's 0.72
+	--   label    small tags: LV 7/25, EQUIPPED, key caps, rarity words (Nunito ExtraBold)
+	roles = {
+		title = { face = "luckiest", steps = { s = 26, m = 38, l = 52, xl = 72 }, min = 8, stroke = 3, padX = 4 },
+		heading = { face = "luckiest", steps = { s = 15, m = 20, l = 26, xl = 34 }, min = 5, stroke = 2, padX = 2 },
+		button = { face = "luckiest", steps = { s = 15, m = 20, l = 26, xl = 34 }, min = 5, stroke = 2, padX = 6 },
+		body = { face = "nunitoExtraBold", steps = { s = 12, m = 15, l = 18, xl = 22 }, min = 5, stroke = 0, padX = 2 },
+		number = {
+			face = "nunitoHeavy",
+			steps = { s = 15, m = 20, l = 26, xl = 34 },
+			min = 5,
+			stroke = 2,
+			padX = 6,
+			align = "Center",
+		},
+		label = { face = "nunitoExtraBold", steps = { s = 9, m = 11, l = 13, xl = 16 }, min = 4, stroke = 0, padX = 2 },
+	},
+	-- Every role's size times this on the device (UiLayout.device). The kit lays a phone's screen out smaller than its
+	-- thumb needs, so its words get bigger than on a PC; a TV is read from the sofa.
+	textScale = { pc = 1, tablet = 1.1, phone = 1.25, console = 1.15 },
+	-- texts in the world, in the pixels of their SurfaceGui: the owner's name on a plot sign is scaled into the plate,
+	-- at most `max` (a short name does not fill it), at least `min`
+	worldText = { plotSign = { max = 110, min = 20 } },
 
 	-- design sizes (pixels at 1280 x 720)
 	reference = { width = 1280, height = 720 },
@@ -269,7 +326,6 @@ return {
 	-- seconds (`touchHold` on touch screens, where they are also `touchScale` as big) and fade out in `fade`. The same
 	-- text again within `repeatAfter` seconds only pops the one standing. Each kind's colour is a token of `colors`.
 	toast = {
-		textSize = 36,
 		icon = 42,
 		stroke = 4,
 		above = 16,
@@ -339,7 +395,7 @@ return {
 		pinCombatScale = 0.75,
 		pinFade = 60,
 		pinHide = 35,
-		nameSize = 15, -- design pixels, the main font
+		nameSize = 15, -- design pixels: the line of the name (the heading role, scaled into it)
 		glint = 0.9,
 		maxPins = 11, -- a full server is 12 players
 	},

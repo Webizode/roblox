@@ -3,7 +3,7 @@
 -- upgrades, with the game's own rules and configs. Everything that decides money is the real code:
 --   the Big Swirl's flavor     FlavorOdds.pick with Config/Flavors (rarity chances, pools)
 --   luck                       Luck.total (chest + upgrade source, each at its cap) and ScoopChest.luckyFlavor
---   the Scoop Chest            ScoopChest.store (rare scoops kept, maxPerFlavor, capacity), ScoopChest.bonuses
+--   the Scoop Chest            ScoopChest.store (rare scoops kept, maxPerFlavor, capacity with Storage), ScoopChest.bonuses
 --   a serve                    Economy.serveValue (height, serve multiplier, kept scoops, coins and tower bonus)
 --   the topple                 Economy.keepOnTopple
 --   upgrades                   Upgrades.value / cost / buy with the given upgrade config
@@ -77,9 +77,10 @@ local function newRandom(seed: number)
 	}
 end
 
-local function chestConfigFor(slots: number): any
+local function chestConfigFor(slots: number, capacity: number): any
 	local config = table.clone(ChestConfig)
 	config.equipSlots = slots
+	config.capacity = capacity
 	return config
 end
 
@@ -200,7 +201,8 @@ function Progression.run(upgrades: any, hours: number, seed: number, play: { [st
 		local capacity = if hasTrack("cone") then value("cone") else 20
 		local heavyFrom = if hasTrack("stability") then value("stability") else TowerConfig.walkHeavyFrom
 		local slots = if hasTrack("slots") then value("slots") else ChestConfig.equipSlots
-		local chestConfig = chestConfigFor(slots)
+		local room = if hasTrack("storage") then value("storage") else ChestConfig.capacity
+		local chestConfig = chestConfigFor(slots, room)
 		local bonuses = ScoopChest.bonuses(chest, Flavors.byId, chestConfig)
 		local luck = Luck.total({
 			chest = bonuses.luck or 0,

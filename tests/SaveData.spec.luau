@@ -307,6 +307,23 @@ describe("Save: the upgrade shop (version 4)", function()
 		expect(SaveData.equipSlots(withFive(3), UpgradesConfig)).toBe(6)
 	end)
 
+	it("the chest's room follows the Storage level (50 without it), an old save gets the field at 0", function()
+		local data = SaveData.template()
+		expect(SaveData.chestCapacity(data, UpgradesConfig)).toBe(50)
+		data.upgrades.storage = 3
+		expect(SaveData.chestCapacity(data, UpgradesConfig)).toBe(150)
+		data.upgrades.storage = 99
+		expect(SaveData.chestCapacity(data, UpgradesConfig)).toBe(200)
+		expect(SaveData.chestCapacity(data, { tracks = {} })).toBe(50)
+		local old = SaveData.template()
+		old.upgrades.storage = nil :: any
+		SaveData.migrate(old, UpgradesConfig)
+		expect(old.upgrades.storage).toBe(0)
+		old.upgrades.storage = 2
+		SaveData.resetUpgrades(old, UpgradesConfig)
+		expect(old.upgrades.storage).toBe(0)
+	end)
+
 	it("a purchase is saved and loads back unchanged", function()
 		local data = SaveData.template()
 		data.coins = 10000

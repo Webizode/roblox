@@ -90,18 +90,15 @@ function Buttons.badge(parent: GuiObject, action: string?, height: number?): Bad
 	label.BackgroundTransparency = 1
 	label.AnchorPoint = Vector2.new(0.5, 0.5)
 	label.Size = UDim2.new(1, -side * 0.3, 0, side * 0.6)
-	label.FontFace = Theme.fontMain
-	Theme.centreMain(label)
 	label.TextColor3 = Color3.fromHex(STYLE.text)
-	if STYLE.stroke then
-		-- a fine dark edge so the cream letter reads on the chocolate
-		local edge = Instance.new("UIStroke")
-		edge.Color = Theme.color("outline")
-		edge.Thickness = 1.5
-		edge.Parent = label
-	end
-	label.TextXAlignment = Enum.TextXAlignment.Center
-	label.TextYAlignment = Enum.TextYAlignment.Center
+	-- a small tag scaled into the cap's face; a fine dark edge so the cream letter reads on the chocolate
+	Theme.type(label, "label", "xl", {
+		fit = true,
+		align = Enum.TextXAlignment.Center,
+		stroke = STYLE.stroke == true,
+		strokeThickness = 1.5,
+		padX = 0,
+	})
 	label.ZIndex = 9
 	label.Parent = frame
 	local image = Instance.new("ImageLabel")
@@ -134,9 +131,7 @@ function Buttons.badge(parent: GuiObject, action: string?, height: number?): Bad
 			local text = keyText(key)
 			wide = #text > 2
 			frame.Size = UDim2.fromOffset(side * (if wide then WIDE_RATIO else CAP_RATIO), side)
-			label.Text = text
-			-- a size that surely fits the face: smaller for words
-			label.TextSize = math.floor(side * (if wide then 0.4 else 0.5))
+			label.Text = text -- scaled into the face (words like SHIFT come out smaller)
 			frame.Visible = true
 			cap.Visible, label.Visible, image.Visible = true, true, false
 			look()
@@ -247,19 +242,15 @@ function Buttons.icon(
 	local label: TextLabel? = nil
 	if hasText then
 		-- never wider than the button, so the words of buttons side by side never run into each other
-		label = Theme.text({
+		label = Theme.text("button", "s", {
 			Name = "Label",
 			Text = props.text,
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.86),
 			Size = UDim2.fromScale(0.98, 0.27),
-			TextScaled = true,
 			ZIndex = 6,
 			Parent = face,
-		})
-		local limit = Instance.new("UITextSizeConstraint")
-		limit.MaxTextSize = math.floor(size * 0.24)
-		limit.Parent = label
+		}, { fit = true, align = Enum.TextXAlignment.Center, padX = 0 })
 	end
 	local badge = Buttons.badge(face, props.action)
 	return {
@@ -284,15 +275,8 @@ function Buttons.touchTitle(action: string)
 	if not (title and title:IsA("TextLabel")) then
 		return
 	end
-	local limit = title:FindFirstChildOfClass("UITextSizeConstraint")
-	if not limit then
-		limit = Instance.new("UITextSizeConstraint")
-		limit.MaxTextSize = math.max(8, math.floor(title.TextSize))
-		limit.MinTextSize = 6
-		limit.Parent = title
-	end
 	title.TextWrapped = false
-	title.TextScaled = true
+	Theme.type(title, "button", "s", { fit = true, align = Enum.TextXAlignment.Center, padX = 0 })
 	title.AnchorPoint = Vector2.new(0.5, 0.5)
 	title.Position = UDim2.fromScale(0.5, 0.5)
 	title.Size = UDim2.fromScale(0.84, 0.42)
@@ -344,7 +328,7 @@ export type WideButton = {
 
 -- A wide button: optional icon on the left, the word beside it. Pressed it sinks in (Anim); locked it turns grey with
 -- a padlock and its Activated still fires (the caller decides, e.g. to say why). props: name, text, color, icon,
--- width, height, action (its key badge), textSize, sprinkles (Config/Ui.sprinkles placements, on the top edge, clear
+-- width, height, action (its key badge), step (the size of its word), sprinkles (Config/Ui.sprinkles placements, on the top edge, clear
 -- of icon and word). A button too narrow for the pill's round ends gets the square surface.
 function Buttons.wide(
 	props: {
@@ -355,7 +339,7 @@ function Buttons.wide(
 		width: number?,
 		height: number?,
 		action: string?, -- its key badge (Config/Controls)
-		textSize: number?,
+		step: Theme.Step?, -- the size of its word (the button role), default by its height
 		shrink: boolean?,
 		sprinkles: { { any } }?,
 	}
@@ -380,19 +364,18 @@ function Buttons.wide(
 		})
 	end
 	local left = if props.icon then height * 1.12 else height * 0.3
-	local label = Theme.text({
+	-- the word: the button role at `step` (default by the button's height: a big button gets big words), scaled
+	-- down into the button if it does not fit
+	local step = props.step or (if height >= 56 then "xl" elseif height >= 44 then "l" else "m")
+	local label = Theme.text("button", step, {
 		Name = "Label",
 		Text = props.text,
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.new(0, left, 0.5, -1),
 		Size = UDim2.new(1, -left - height * 0.3, 0.6, 0),
-		TextScaled = true,
 		ZIndex = 5,
 		Parent = face,
-	})
-	local limit = Instance.new("UITextSizeConstraint")
-	limit.MaxTextSize = props.textSize or math.floor(height * 0.5)
-	limit.Parent = label
+	}, { fit = true, align = Enum.TextXAlignment.Center, padX = 0 })
 	local lock = padlock(face, height * 0.42)
 	lock.Position = UDim2.new(1, -height * 0.32, 0.5, 0)
 	lock.Visible = false

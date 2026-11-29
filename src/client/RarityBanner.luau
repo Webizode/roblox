@@ -41,23 +41,21 @@ function RarityBanner.show(title: string, line: string, color: Color3)
 	local scale = Instance.new("UIScale")
 	scale.Scale = 0.3
 	scale.Parent = holder
-	local word = Theme.text({
+	local word = Theme.text("title", "xl", {
 		Name = "Title",
 		Text = title,
 		TextColor3 = color,
-		TextScaled = true,
 		Size = UDim2.fromScale(1, 0.66),
 		Parent = holder,
-	})
-	local small = Theme.text({
+	}, { fit = true, align = Enum.TextXAlignment.Center })
+	local small = Theme.text("heading", "xl", {
 		Name = "Flavor",
 		Text = line,
 		TextColor3 = Color3.new(1, 1, 1),
-		TextScaled = true,
 		Position = UDim2.fromScale(0.15, 0.66),
 		Size = UDim2.fromScale(0.7, 0.34),
 		Parent = holder,
-	})
+	}, { fit = true, align = Enum.TextXAlignment.Center })
 	current = holder
 	TweenService:Create(scale, TweenInfo.new(LOOK.popTime, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
 		Scale = 1,

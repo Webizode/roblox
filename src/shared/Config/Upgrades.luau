@@ -24,11 +24,19 @@
 --   unit           after a count ("scoops", "slots")
 --   hidden         prepared but not sold yet: not in the shop, the server refuses it
 
--- the prices of every upgrade with many levels: 43, 75, 130, ... 19,000 (level 12), 33,000, 35,000, ... 75,000
-local PRICE = { base = 43, growth = 1.74, bend = 12, lateGrowth = 1.07 }
+-- Every upgrade has its own price curve (27.11.2026; before, all shared one and cost the same at the same level), so
+-- the cards differ: the cheap ones (Luck, Big Cone) ask less early on, Coin Boost and Stability more. Together they
+-- still meet the goals above (tests/Progression.spec).
+local PRICES = {
+	cone = { base = 36, growth = 1.73, bend = 12, lateGrowth = 1.065 },
+	stability = { base = 75, growth = 1.65, bend = 12, lateGrowth = 1.075 },
+	cart = { base = 48, growth = 1.71, bend = 12, lateGrowth = 1.06 },
+	luck = { base = 28, growth = 1.75, bend = 12, lateGrowth = 1.065 },
+	other = { base = 43, growth = 1.74, bend = 12, lateGrowth = 1.07 }, -- the hidden ones, not tuned yet
+}
 
 return {
-	order = { "cone", "stability", "cart", "luck", "slots", "sprinkles", "bossPower" },
+	order = { "cone", "stability", "cart", "luck", "slots", "storage", "sprinkles", "bossPower" },
 	priceDigits = 2,
 
 	-- The highest level per rebirth (Upgrades.top): `base` without a rebirth, `perRebirth` more for each. Prepared for
@@ -57,20 +65,30 @@ return {
 
 	-- The window's pictures (UpgradeController), cut out of the reference (vault: UI Vorschau/Upgrades, 1312 x 1199) on
 	-- 26.11.2026. The window has the plaque, the coin pill and the subtitle pill painted in, without their words (those
-	-- are live); the rows' area is the bare board. `tiles` per upgrade id; slots is a stand-in (the blue tile turned
-	-- purple, without its letter) until a drawn one exists.
+	-- are live); the rows' area is the bare board. `tiles` per upgrade id (Equip Slots and Storage: the
+	-- user's icons since 27.11.2026), `blank` for an upgrade without a picture.
 	art = {
-		window = "rbxassetid://100771024306540", -- upgrade_window, 1024 x 936 (the reference scaled)
+		-- upgrade_window_v2, 1024 x 936 (the reference scaled); 27.11.2026 its plaque redrawn evenly round (the first cut
+		-- filled the word with a rectangle that cut off the plaque's rounded top and bottom), the arrow in front of it
+		window = "rbxassetid://103567386999808",
 		card = "rbxassetid://96982934216115", -- upgrade_card2, 1024 x 160, a 9-slice (rim and inside from one clean column)
 		buy = "rbxassetid://86287687164176", -- upgrade_buy, 284 x 116, the pink pill with its coin, no price
 		buyOff = "rbxassetid://91382055160821", -- upgrade_buy_off, the same in grey (too few coins)
 		close = "rbxassetid://85268570016637", -- upgrade_close, 116 x 116
+		-- the own coins in the coin pill: gold, no outline (27.11.2026)
+		coinColor = "#F2A100",
+		-- the subtitle's font, thicker and less round than the text font: "builderSans" (Builder Sans ExtraBold) or
+		-- "montserrat" (Montserrat Bold); in Studio the Workspace attribute UpgradeSubtitleFont picks one to compare
+		subtitleFont = "builderSans",
 		tiles = {
 			cone = "rbxassetid://72850702647799", -- upgrade_tile_cone, 163 x 150
 			stability = "rbxassetid://92036833031286", -- upgrade_tile_stability
 			cart = "rbxassetid://91930440734542", -- upgrade_tile_cart
 			luck = "rbxassetid://95476453739057", -- upgrade_tile_luck
-			slots = "rbxassetid://113246531070492", -- upgrade_tile_slots (stand-in)
+			slots = "rbxassetid://137286727654591", -- upgrade_tile_slots_v2, the user's purple chest with slots (27.11.2026)
+			storage = "rbxassetid://81907702271510", -- upgrade_tile_storage, the user's orange open chest
+			-- a tile without a drawing, with the upgrade's first letter on it (the blue one turned purple)
+			blank = "rbxassetid://113246531070492",
 		},
 	},
 
@@ -88,7 +106,7 @@ return {
 			maxLevel = 25,
 			-- the tower's stiffness per level (TowerModel.params); 0: it would also soften ice-ball hits (basic rule)
 			stiffnessPerLevel = 0,
-			cost = PRICE,
+			cost = PRICES.cone,
 		},
 		-- Stabilität: walking tips the tower harder only from this many scoops (Config/Tower.walkHeavyFrom, which
 		-- `start` must equal). Only walking: hits, dashes and standing do not see it.
@@ -102,7 +120,7 @@ return {
 			start = 10,
 			perLevel = 1,
 			maxLevel = 20,
-			cost = PRICE,
+			cost = PRICES.stability,
 		},
 		-- Geld-Multiplikator: the coins of a serve (Economy.serveValue serveMultiplier). Was the cart track (x1.12 ...).
 		cart = {
@@ -114,7 +132,7 @@ return {
 			start = 1,
 			perLevel = 0.04,
 			maxLevel = 25,
-			cost = PRICE,
+			cost = PRICES.cart,
 		},
 		-- Luck: the luck source "upgrade" (LuckService, its own cap in Config/Luck.sources.upgrade)
 		luck = {
@@ -126,7 +144,7 @@ return {
 			start = 0,
 			perLevel = 0.006,
 			maxLevel = 25,
-			cost = PRICE,
+			cost = PRICES.luck,
 		},
 		-- Ausrüst-Plätze: equip slots in the Scoop Chest (`start` must equal Config/Chest.equipSlots)
 		slots = {
@@ -140,7 +158,24 @@ return {
 			perLevel = 1,
 			maxLevel = 3,
 			-- at the price of level 6, 13 and 23 of the others: 690, 33,000, 65,000
-			cost = { base = 690, growth = 48, bend = 1, lateGrowth = 1.97 },
+			cost = { base = 690, growth = 32, bend = 1, lateGrowth = 2.5 },
+		},
+		-- Lager: room in the Scoop Chest (ChestService, SaveData.chestCapacity). Uneven steps, so `values` lists the room
+		-- at every level (values[1] must equal Config/Chest.capacity). A rebirth resets it like the others; scoops over
+		-- the smaller room stay, only nothing new goes in until there is room (ScoopChest.store).
+		storage = {
+			label = "Storage",
+			text = "More room for scoops in your chest.",
+			icon = nil,
+			color = "orange",
+			format = "count",
+			unit = "scoops",
+			start = 50,
+			perLevel = 0,
+			values = { 50, 75, 100, 150, 200 },
+			maxLevel = 4,
+			-- its own curve: about the price of level 4, 9, 15 and 22 of the others
+			cost = { base = 400, growth = 7, bend = 2, lateGrowth = 2.5 },
 		},
 		-- Streusel-Multiplikator: prepared, sprinkles do not exist yet (vault: Streusel und Angriffs-Kugeln)
 		sprinkles = {
@@ -152,7 +187,7 @@ return {
 			start = 1,
 			perLevel = 0.04,
 			maxLevel = 25,
-			cost = PRICE,
+			cost = PRICES.other,
 			hidden = true,
 		},
 		-- Stärke gegen Bosse: multiplies the damage of every ice ball against an arena boss (BossRules.damage). Never
@@ -166,7 +201,7 @@ return {
 			start = 1,
 			perLevel = 0.1,
 			maxLevel = 20,
-			cost = PRICE,
+			cost = PRICES.other,
 			hidden = true,
 		},
 	},

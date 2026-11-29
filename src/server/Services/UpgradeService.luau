@@ -6,8 +6,8 @@
 --              A double click sends the same fromLevel twice: the second finds the level raised and is refused as
 --              "stale". Requests closer together than buyInterval are dropped (spam).
 --   Effects    cone and cart: TowerService (capacity, serve multiplier); stability: the client's tower model reads
---              Upgrade_stability; luck: the luck source "upgrade" (LuckService, its cap in Config/Luck); slots:
---              ChestService.
+--              Upgrade_stability; luck: the luck source "upgrade" (LuckService, its cap in Config/Luck); slots and
+--              storage: ChestService (equip slots, the chest's room).
 --   Shop       a prompt "Upgrades" on the Teleport_Upgrade parts in the hub (ArenaService.shopParts); the client
 --              opens the window when it is triggered, and only there (the HUD's UPGRADES button teleports to the shop
 --              by the rules of every teleport, TeleportRules; walking away closes the window).
@@ -141,7 +141,8 @@ function UpgradeService.Start()
 
 	-- Studio only: ServerStorage.StudioUpgradeTest for playtests (Studio MCP, command bar): ("coins", player, n) gives
 	-- coins, ("reset", player) runs resetAll, ("get", player) returns the levels and the coins, ("slots", player, n) sets the
-	-- Equip Slots level to n (0..its top; to look at the chest window with 4 to 6 slots).
+	-- Equip Slots level to n (0..its top; to look at the chest window with 4 to 6 slots), ("storage", player, n) the
+	-- Storage level.
 	if RunService:IsStudio() then
 		local test = Instance.new("BindableFunction")
 		test.Name = "StudioUpgradeTest"
@@ -156,6 +157,9 @@ function UpgradeService.Start()
 				UpgradeService.resetAll(player)
 			elseif action == "slots" and amount then
 				data.upgrades.slots = math.clamp(math.floor(amount), 0, UpgradesConfig.tracks.slots.maxLevel)
+				apply(player)
+			elseif action == "storage" and amount then
+				data.upgrades.storage = math.clamp(math.floor(amount), 0, UpgradesConfig.tracks.storage.maxLevel)
 				apply(player)
 			end
 			return { coins = data.coins, upgrades = table.clone(data.upgrades), equipped = #data.chest.equipped }

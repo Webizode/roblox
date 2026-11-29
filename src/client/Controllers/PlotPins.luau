@@ -142,16 +142,15 @@ local function build(owner: Player): Pin
 	head.Size = UDim2.fromScale(Look.headScale, Look.headScale)
 	head.ZIndex = 3
 	head.Parent = mask
-	local name = Theme.text({
+	local name = Theme.text("heading", "m", {
 		Name = "Name",
 		Text = owner.DisplayName,
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, size * 1.32),
 		Size = UDim2.new(1, 0, 0, Look.nameSize),
-		TextScaled = true,
 		ZIndex = 4,
 		Parent = group,
-	})
+	}, { fit = true, align = Enum.TextXAlignment.Center })
 	local pin: Pin = {
 		owner = owner,
 		group = group,

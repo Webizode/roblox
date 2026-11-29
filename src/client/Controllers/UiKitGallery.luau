@@ -24,15 +24,12 @@ local function section(parent: Instance, order: number, title: string, height: n
 		Size = UDim2.new(1, 0, 0, height + 34),
 		Parent = parent,
 	})
-	local heading = Instance.new("TextLabel")
-	heading.BackgroundTransparency = 1
-	heading.FontFace = Theme.fontText
-	heading.TextSize = 22
-	heading.TextColor3 = Theme.color("textDark")
-	heading.TextXAlignment = Enum.TextXAlignment.Left
-	heading.Text = title
-	heading.Size = UDim2.new(1, 0, 0, 26)
-	heading.Parent = holder
+	Theme.text("heading", "m", {
+		Text = title,
+		TextColor3 = Theme.color("textDark"),
+		Size = UDim2.new(1, 0, 0, 26),
+		Parent = holder,
+	}, { align = Enum.TextXAlignment.Left, stroke = false })
 	local row = Theme.frame({
 		Name = "Row",
 		Position = UDim2.fromOffset(0, 32),

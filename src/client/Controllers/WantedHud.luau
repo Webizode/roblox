@@ -96,24 +96,21 @@ local function makeMark(who: Player, character: Model, head: BasePart, root: Bas
 	Ui.stroke(frame, "outline", 3, 0)
 	frame.Parent = badge
 
-	local title = Ui.text({
+	local title = Ui.text("title", "s", {
 		Text = "WANTED",
 		AutomaticSize = Enum.AutomaticSize.None,
 		Size = UDim2.fromScale(1, 0.38),
-		TextScaled = true,
 		TextColor3 = WHITE,
-	})
+	}, { fit = true, align = Enum.TextXAlignment.Center, stroke = false })
 	title.Parent = frame
 
-	local count = Ui.text({
+	local count = Ui.text("title", "l", {
 		Text = SIREN,
 		AutomaticSize = Enum.AutomaticSize.None,
 		Position = UDim2.fromScale(0, 0.34),
 		Size = UDim2.fromScale(1, 0.62),
-		TextScaled = true,
 		TextColor3 = WHITE,
-	})
-	Ui.stroke(count, "outline", 2, 0).ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+	}, { fit = true, align = Enum.TextXAlignment.Center, strokeThickness = 2 })
 	count.Parent = frame
 	badge.Parent = player:WaitForChild("PlayerGui")
 
@@ -282,16 +279,13 @@ function WantedHud.Init()
 	hudScale = Instance.new("UIScale")
 	hudScale.Parent = hud
 
-	hudCount = Ui.text({ Text = "WANTED", TextSize = WantedConfig.hud.textSize, LayoutOrder = 1 })
+	hudCount = Ui.text("title", "m", { Text = "WANTED", LayoutOrder = 1 }, { strokeThickness = 3 })
 	hudCount.TextColor3 = RED
-	Ui.stroke(hudCount, "outline", 3, 0).ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
 	hudCount.Parent = hud
-	local sub = Ui.text({
+	local sub = Ui.text("label", "xl", {
 		Text = "NO LEAVING, NO TELEPORT, NO SERVING",
-		TextSize = math.floor(WantedConfig.hud.textSize * 0.42),
 		LayoutOrder = 2,
-	})
-	Ui.stroke(sub, "outline", 2, 0).ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+	}, { stroke = true, strokeThickness = 2 })
 	sub.Parent = hud
 	hud.Parent = holder
 end

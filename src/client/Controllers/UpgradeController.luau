@@ -77,6 +77,18 @@ local HEIGHT = math.round(REF.height * S)
 local CARD_IMAGE = { w = 1024, h = 160, slice = Rect.new(44, 44, 980, 116) }
 
 -- the cards' height in design pixels per layout: the phone's flatter, so more show on its short screen
+-- the subtitle's font choices (Config/Upgrades.art.subtitleFont)
+local SUBTITLE_FONTS = {
+	builderSans = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.ExtraBold),
+	montserrat = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Bold),
+}
+
+-- the subtitle's font: the config's, or in Studio the Workspace attribute UpgradeSubtitleFont (to compare the two)
+local function subtitleFont(): Font
+	local forced = if RunService:IsStudio() then workspace:GetAttribute("UpgradeSubtitleFont") else nil
+	return SUBTITLE_FONTS[forced] or SUBTITLE_FONTS[ART.subtitleFont] or SUBTITLE_FONTS.builderSans
+end
+
 local LAYOUTS: { [string]: { cardHeight: number } } = {
 	tall = { cardHeight = 122 },
 	wide = { cardHeight = 100 },
@@ -125,22 +137,24 @@ local function withCommas(value: number): string
 	return (string.gsub(formatted, "^,", ""))
 end
 
--- A word on the window or a card: `font`, `color`, the outline in `stroke` (chocolate, or white for the dark words on
--- the cream cards, as in the reference), scaled into its box but never above `max` pixels.
-local function word(props: { [string]: any }, font: Font, color: Color3, stroke: Color3, thickness: number, max: number)
-	props.FontFace = font
+-- A word on the window or a card: a text role at a step (Theme.type), `color`, the outline in `stroke` (chocolate, or
+-- white for the dark words on the cream cards, as in the reference) `thickness` thick (0: none), scaled into its box
+-- but never above the role's size.
+local function word(
+	role: string,
+	step: any, -- s, m, l or xl
+	props: { [string]: any },
+	color: Color3,
+	stroke: Color3,
+	thickness: number
+): TextLabel
 	props.TextColor3 = color
-	props.TextScaled = true
-	local label = Theme.text(props)
-	local outline = label:FindFirstChildOfClass("UIStroke")
-	if outline then
-		outline.Color = stroke
-		outline.Thickness = thickness
-	end
-	local limit = Instance.new("UITextSizeConstraint")
-	limit.MaxTextSize = max
-	limit.Parent = label
-	return label
+	return Theme.text(role, step, props, {
+		fit = true,
+		stroke = thickness > 0,
+		strokeColor = stroke,
+		strokeThickness = math.max(thickness, 1),
+	})
 end
 
 -- ============================================================================================== the cards ======
@@ -241,15 +255,15 @@ local function makeCard(id: string, order: number, height: number, parent: GuiOb
 	local tile = Instance.new("ImageLabel")
 	tile.Name = "Tile"
 	tile.BackgroundTransparency = 1
-	tile.Image = ART.tiles[id] or ART.tiles.slots
+	tile.Image = ART.tiles[id] or ART.tiles.blank
 	tile.ScaleType = Enum.ScaleType.Fit
 	tile.Position = UDim2.fromOffset(C.tile.x * k, C.tile.y * k)
 	tile.Size = UDim2.fromOffset(C.tile.w * k, C.tile.h * k)
 	tile.ZIndex = 5
 	tile.Parent = frame
-	if not ART.tiles[id] or id == "slots" then
+	if not ART.tiles[id] then
 		-- a stand-in tile without a drawing: the upgrade's first letter on it
-		word({
+		word("title", "l", {
 			Name = "Letter",
 			Text = string.sub(track.label, 1, 1),
 			AnchorPoint = Vector2.new(0.5, 0.5),
@@ -257,12 +271,12 @@ local function makeCard(id: string, order: number, height: number, parent: GuiOb
 			Size = UDim2.fromScale(0.6, 0.6),
 			ZIndex = 6,
 			Parent = tile,
-		}, Theme.fontMain, white, dark, 3, 200)
+		}, white, dark, 3)
 	end
 
 	local left = C.text * k
 	local right = (C.button.right + C.button.w + 24) * k -- the words stop before the button
-	word({
+	word("heading", "l", {
 		Name = "Name",
 		Text = string.upper(track.label),
 		Position = UDim2.fromOffset(left, C.name.y * k),
@@ -270,7 +284,7 @@ local function makeCard(id: string, order: number, height: number, parent: GuiOb
 		TextXAlignment = Enum.TextXAlignment.Left,
 		ZIndex = 5,
 		Parent = frame,
-	}, Theme.fontMain, dark, white, 2, 200)
+	}, dark, white, 2)
 
 	-- one pip per level within the reference's row (25 levels fit, 16 pips stand at the reference's spacing)
 	local pitch = math.min(C.pips.pitch, C.pips.w / track.maxLevel) * k
@@ -300,15 +314,15 @@ local function makeCard(id: string, order: number, height: number, parent: GuiOb
 		rim.Parent = pip
 		pips[index] = pip
 	end
-	local level = word({
+	local level = word("label", "l", {
 		Name = "Level",
 		Position = UDim2.fromOffset(C.level.x * k, (C.pips.y + C.pips.h / 2 - C.level.h / 2) * k),
 		Size = UDim2.fromOffset(C.level.w * k, C.level.h * k),
 		TextXAlignment = Enum.TextXAlignment.Left,
 		ZIndex = 5,
 		Parent = frame,
-	}, Theme.fontNumbers, dark, white, 0, 200)
-	word({
+	}, dark, white, 0)
+	word("body", "l", {
 		Name = "Line",
 		Text = track.text,
 		Position = UDim2.fromOffset(left, C.line.y * k),
@@ -316,15 +330,15 @@ local function makeCard(id: string, order: number, height: number, parent: GuiOb
 		TextXAlignment = Enum.TextXAlignment.Left,
 		ZIndex = 5,
 		Parent = frame,
-	}, Theme.fontText, dark, white, 0, 200)
-	local effect = word({
+	}, dark, white, 0)
+	local effect = word("number", "m", {
 		Name = "Effect",
 		Position = UDim2.fromOffset(left, C.effect.y * k),
 		Size = UDim2.new(1, -left - right, 0, C.effect.h * k),
 		TextXAlignment = Enum.TextXAlignment.Left,
 		ZIndex = 5,
 		Parent = frame,
-	}, Theme.fontNumbers, color, white, 2, 200)
+	}, color, white, 2)
 
 	local button = Instance.new("ImageButton")
 	button.Name = "Buy_" .. id
@@ -337,17 +351,17 @@ local function makeCard(id: string, order: number, height: number, parent: GuiOb
 	button.ZIndex = 6
 	button.Parent = frame
 	Anim.button(button)
-	local price = word({
+	local price = word("number", "l", {
 		Name = "Price",
 		Position = UDim2.fromScale(C.price.x / C.button.w, 0.22),
 		Size = UDim2.fromScale(C.price.w / C.button.w, 0.52),
 		ZIndex = 7,
 		Parent = button,
-	}, Theme.fontNumbers, white, Theme.color("outline"), 3, 200)
+	}, white, Theme.color("outline"), 3)
 	button.Activated:Connect(function()
 		buy(id)
 	end)
-	local max = word({
+	local max = word("title", "m", {
 		Name = "Max",
 		Text = "MAX",
 		AnchorPoint = Vector2.new(1, 0.5),
@@ -356,7 +370,7 @@ local function makeCard(id: string, order: number, height: number, parent: GuiOb
 		Visible = false,
 		ZIndex = 6,
 		Parent = frame,
-	}, Theme.fontMain, Theme.color("yellow"), Theme.color("outline"), 3, 200)
+	}, Theme.color("yellow"), Theme.color("outline"), 3)
 
 	local card: Card = {
 		id = id,
@@ -411,21 +425,22 @@ local function buildWindow()
 	window = made
 	local content = made.content
 
-	coinLabel = word({
+	coinLabel = word("number", "xl", {
 		Name = "Coins",
 		Position = at(REF.coins.x, REF.coins.y),
 		Size = size(REF.coins.w, REF.coins.h),
 		ZIndex = 6,
 		Parent = content,
-	}, Theme.fontNumbers, Color3.new(1, 1, 1), Theme.color("outline"), 3, 200)
-	word({
+	}, Color3.fromHex(ART.coinColor), Theme.color("outline"), 0)
+	local subtitle = word("body", "l", {
 		Name = "Subtitle",
 		Text = "Upgrades help your shop and your tower.",
 		Position = at(REF.subtitle.x, REF.subtitle.y),
 		Size = size(REF.subtitle.w, REF.subtitle.h),
 		ZIndex = 6,
 		Parent = content,
-	}, Theme.fontText, Theme.color("textDark"), Color3.new(1, 1, 1), 0, 200)
+	}, Theme.color("textDark"), Color3.new(1, 1, 1), 0)
+	subtitle.FontFace = subtitleFont()
 
 	local scroller = Scroller.new({
 		name = "Cards",
@@ -546,6 +561,12 @@ function UpgradeController.Start()
 	Screen.onChanged(relayout)
 	if RunService:IsStudio() then
 		workspace:GetAttributeChangedSignal("UpgradeLayout"):Connect(relayout)
+		workspace:GetAttributeChangedSignal("UpgradeSubtitleFont"):Connect(function()
+			local label = window and window.content:FindFirstChild("Subtitle")
+			if label then
+				label.FontFace = subtitleFont()
+			end
+		end)
 	end
 
 	Remotes.UpgradeResult.OnClientEvent:Connect(onResult)

@@ -21,6 +21,7 @@ local Economy = require(Shared:WaitForChild("Economy"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
 local TargetRules = require(Shared:WaitForChild("TargetRules"))
 local ArenaZone = require(Shared:WaitForChild("ArenaZone"))
+local Typography = require(Shared:WaitForChild("Typography"))
 local EconomyConfig = require(Config:WaitForChild("Economy"))
 local UpgradesConfig = require(Config:WaitForChild("Upgrades"))
 local Features = require(Config:WaitForChild("Features"))
@@ -154,7 +155,8 @@ local function makeDummy(index: number, plot: Model): Dummy?
 	label.Size = UDim2.fromScale(1, 1)
 	label.BackgroundTransparency = 1
 	label.TextScaled = true
-	label.FontFace = Font.fromEnum((Enum.Font :: any)[UiConfig.fonts.main])
+	local face = Typography.face(UiConfig :: any, "heading") -- a name over a figure: the heading role
+	label.FontFace = Font.new(face.family, (Enum.FontWeight :: any)[face.weight])
 	label.TextColor3 = Color3.new(1, 1, 1)
 	label.TextStrokeTransparency = 0.3
 	label.Parent = gui

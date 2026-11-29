@@ -15,7 +15,6 @@ local Economy = require(Config:WaitForChild("Economy"))
 local Look = require(Config:WaitForChild("TowerScoops"))
 
 local Ui = require(script.Parent:WaitForChild("Ui"))
-local Theme = require(script.Parent:WaitForChild("UiKit"):WaitForChild("Theme"))
 
 local ScoopSign = {}
 
@@ -51,15 +50,13 @@ local function root(): Folder
 	return made
 end
 
--- the name in the main font, the worth in the HUD's number font
+-- the name in the heading role, the worth in the number role (a step bigger, so its digits look as tall); a dark
+-- rim round the letters keeps it readable over sky, sand and ice cream
 local function piece(text: string, order: number, color: Color3?, number: boolean?): TextLabel
-	local label = Ui.text({ Text = text, TextSize = Look.label.textSize, LayoutOrder = order })
+	local label = if number
+		then Ui.text("number", "l", { Text = text, LayoutOrder = order }, { strokeColor = Ui.color("ink") })
+		else Ui.text("heading", "m", { Text = text, LayoutOrder = order }, { strokeColor = Ui.color("ink") })
 	label.TextColor3 = color or Color3.new(1, 1, 1)
-	if number then
-		label.FontFace = Theme.fontNumbers
-	end
-	-- a dark rim round the letters keeps it readable over sky, sand and ice cream
-	Ui.stroke(label, "ink", 2, 0.1).ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
 	return label
 end
 

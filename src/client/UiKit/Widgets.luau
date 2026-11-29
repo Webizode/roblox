@@ -122,17 +122,16 @@ function Widgets.infoPill(name: string, icon: string): InfoPill
 	return { frame = frame, pill = pill, row = row }
 end
 
--- A number in an info pill's row: Theme.fontNumbers at `size`, as wide as it reads.
-function Widgets.pillNumber(row: Frame, name: string, size: number, order: number): TextLabel
-	return Theme.text({
+-- A number in an info pill's row: the number role at `step`, as wide as it reads, centred in its line.
+function Widgets.pillNumber(row: Frame, name: string, step: Theme.Step, order: number): TextLabel
+	local size = Theme.role("number", step).size
+	return Theme.text("number", step, {
 		Name = name,
-		FontFace = Theme.fontNumbers,
-		TextSize = size,
 		AutomaticSize = Enum.AutomaticSize.X,
 		Size = UDim2.fromOffset(0, size + 4),
 		LayoutOrder = order,
 		Parent = row,
-	})
+	}, { align = Enum.TextXAlignment.Center })
 end
 
 -- The coin counter: the gold coin on the info pill and the amount centred after it; the pill grows and shrinks with the
@@ -141,20 +140,17 @@ end
 function Widgets.coins(): CoinCounter
 	local L = Theme.config.infoPill
 	local pill = Widgets.infoPill("Coins", Theme.icons.coin)
-	local amount = Widgets.pillNumber(pill.row, "Amount", L.text, 1)
+	local amount = Widgets.pillNumber(pill.row, "Amount", "xl", 1)
 	-- The box is as wide as its characters need (coinsMinRow to coinsMaxRow, a small amount sits centred in it) and the
 	-- number is scaled into it. No fixed text size and no width from TextBounds: on a phone the number was drawn
 	-- bigger than measured and stood out of the pill (phone test 17.11.2026). The pill grows with the box.
 	amount.AutomaticSize = Enum.AutomaticSize.None
-	amount.TextXAlignment = Enum.TextXAlignment.Center
-	amount.TextScaled = true
-	local limit = Instance.new("UITextSizeConstraint")
-	limit.MaxTextSize = L.text
-	limit.Parent = amount
+	Theme.type(amount, "number", "xl", { fit = true, align = Enum.TextXAlignment.Center })
 	local function show(text: string)
 		amount.Text = text
-		local width = math.clamp(#text * L.text * L.charWidth + 4, L.coinsMinRow, L.coinsMaxRow)
-		amount.Size = UDim2.fromOffset(width, L.text + 4)
+		local size = Theme.role("number", "xl").size
+		local width = math.clamp(#text * size * L.charWidth + 4, L.coinsMinRow, L.coinsMaxRow)
+		amount.Size = UDim2.fromOffset(width, size + 4)
 	end
 	show("0")
 	local counter = Widgets.counter(function(value)
@@ -186,16 +182,14 @@ function Widgets.progress(width: number, height: number, color: Color3): Progres
 	Theme.gloss(fill, true)
 	local sizeLimit = Instance.new("UISizeConstraint")
 	sizeLimit.Parent = fill
-	local label = Theme.text({
+	local label = Theme.text("number", "m", {
 		Name = "Text",
-		FontFace = Theme.fontText,
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.new(1, -16, 0.7, 0),
-		TextScaled = true,
 		ZIndex = 4,
 		Parent = frame,
-	})
+	}, { fit = true, align = Enum.TextXAlignment.Center })
 	return {
 		frame = frame,
 		set = function(share: number, text: string?)
@@ -242,27 +236,25 @@ function Widgets.itemCard(props: { rarity: string, name: string, image: string, 
 		picture.ImageColor3 = Color3.new(0, 0, 0)
 		picture.ImageTransparency = 0.15
 	end
-	Theme.text({
+	Theme.text("label", "l", {
 		Name = "Rarity",
 		Text = string.upper(props.rarity),
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		-- clear of the card's dark rim, on its light inner edge
 		Position = UDim2.new(0.5, 0, 0, 17),
 		Size = UDim2.new(1, -24, 0, 13),
-		TextScaled = true,
 		ZIndex = 6,
 		Parent = card,
-	})
-	Theme.text({
+	}, { fit = true, align = Enum.TextXAlignment.Center, stroke = true })
+	Theme.text("heading", "s", {
 		Name = "Name",
 		Text = if props.unknown then "???" else props.name,
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.new(0.5, 0, 1, -21),
 		Size = UDim2.new(1, -12, 0, 22),
-		TextScaled = true,
 		ZIndex = 6,
 		Parent = card,
-	})
+	}, { fit = true, align = Enum.TextXAlignment.Center })
 	return card
 end
 
@@ -294,10 +286,8 @@ function Widgets.reward(parent: GuiObject, props: { icon: string, text: string, 
 	list.Parent = card
 	local icon =
 		Theme.icon(props.icon, { Size = UDim2.fromOffset(46, 46), LayoutOrder = 1, ZIndex = 21, Parent = card })
-	local label = Theme.text({
+	local label = Theme.text("number", "xl", {
 		Text = props.text,
-		FontFace = Theme.fontText,
-		TextSize = 34,
 		TextColor3 = Theme.color("yellow"),
 		AutomaticSize = Enum.AutomaticSize.XY,
 		LayoutOrder = 2,
@@ -311,7 +301,7 @@ function Widgets.reward(parent: GuiObject, props: { icon: string, text: string, 
 		TweenService:Create(stroke, fade, { Transparency = 1 }):Play()
 		TweenService:Create(icon, fade, { ImageTransparency = 1 }):Play()
 		TweenService:Create(label, fade, { TextTransparency = 1 }):Play()
-		local labelStroke = label:FindFirstChildOfClass("UIStroke")
+		local labelStroke = label:FindFirstChild("TypeStroke") :: UIStroke?
 		if labelStroke then
 			TweenService:Create(labelStroke, fade, { Transparency = 1 }):Play()
 		end
@@ -339,15 +329,14 @@ function Widgets.safeSign(width: number, height: number): Frame
 		ZIndex = 3,
 		Parent = sign,
 	})
-	Theme.text({
+	Theme.text("button", "m", {
 		Text = "SAFE ZONE",
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.new(0, height * 1.25, 0.5, 0),
 		Size = UDim2.new(1, -height * 1.45, 0.66, 0),
-		TextScaled = true,
 		ZIndex = 4,
 		Parent = sign,
-	})
+	}, { fit = true, align = Enum.TextXAlignment.Left, padX = 0 })
 	return sign
 end
 

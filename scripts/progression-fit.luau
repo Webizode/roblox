@@ -5,6 +5,8 @@
 -- each pair of growths the base is searched so that level 5 falls at 1 hour; the pairs closest to 10 h and 40 h are
 -- printed. The Equip Slots (3 levels) cost what level 5, 12 and 22 of the others cost.
 -- The chosen values go into Config/Upgrades by hand; scripts/progression then shows the whole table.
+-- Since 27.11.2026 every upgrade has its own curve (Config/Upgrades PRICES, Storage its own list): this search still
+-- tries one shared curve, a starting point; the own curves are set by hand around it and checked with scripts/progression.
 
 local Progression = require("./lib/Progression")
 local Upgrades = require("../src/shared/Upgrades")

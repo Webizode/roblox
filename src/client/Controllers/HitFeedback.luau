@@ -39,10 +39,13 @@ end
 
 -- One line in the feed; the oldest goes once there are more than feedLines.
 local function say(text: string)
-	local label = Ui.text({ Text = text, TextSize = 22, LayoutOrder = os.clock() * 1000 // 1 })
+	local label = Ui.text(
+		"heading",
+		"m",
+		{ Text = text, LayoutOrder = os.clock() * 1000 // 1 },
+		{ strokeThickness = 2.5 }
+	)
 	label.TextColor3 = Color3.new(1, 1, 1)
-	local rim = Ui.stroke(label, "outline", 2.5, 0)
-	rim.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
 	label.Parent = feed
 	table.insert(lines, label)
 	while #lines > Look.feedLines do
@@ -65,17 +68,20 @@ local function number(victim: Player, lost: number)
 	sign.LightInfluence = 0
 	sign.AlwaysOnTop = true -- the thrower must see it even behind the victim's tower
 	sign.ResetOnSpawn = false
-	local label = Ui.text({ Text = `-{lost}`, TextSize = 30, AnchorPoint = Vector2.new(0.5, 0.5) })
+	local label = Ui.text(
+		"number",
+		"xl",
+		{ Text = `-{lost}`, AnchorPoint = Vector2.new(0.5, 0.5) },
+		{ strokeThickness = 3 }
+	)
 	label.Position = UDim2.fromScale(0.5, 0.5)
 	label.TextColor3 = Ui.color("red")
-	local rim = Ui.stroke(label, "outline", 3, 0)
-	rim.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
 	label.Parent = sign
 	sign.Parent = player:WaitForChild("PlayerGui")
 	local info = TweenInfo.new(Look.numberTime, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 	TweenService:Create(sign, info, { StudsOffsetWorldSpace = Vector3.new(0, 2 + Look.numberRise, 0) }):Play()
 	TweenService:Create(label, info, { TextTransparency = 1 }):Play()
-	TweenService:Create(rim, info, { Transparency = 1 }):Play()
+	TweenService:Create(label:FindFirstChild("TypeStroke") :: UIStroke, info, { Transparency = 1 }):Play()
 	task.delay(Look.numberTime, function()
 		sign:Destroy()
 	end)

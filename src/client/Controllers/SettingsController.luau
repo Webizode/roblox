@@ -138,23 +138,27 @@ local function smallButton(text: string, parent: Instance, order: number): TextB
 		color = Theme.color("sky"),
 		width = BUTTON,
 		height = BUTTON,
-		textSize = 28,
+		step = "xl",
 	})
 	button.button.LayoutOrder = order
 	button.button.Parent = parent
 	return button.button
 end
 
--- Light text on the window's chocolate panel (the controls hint on its cream card sets it dark).
-local function plainText(props: { [string]: any }): TextLabel
+-- Light text of a role on the window's chocolate panel, without an outline (the controls hint on its cream card sets
+-- it dark).
+local function plainText(role: string, step: any, props: { [string]: any }, options: { [string]: any }?): TextLabel
 	local label = Instance.new("TextLabel")
 	label.BackgroundTransparency = 1
-	label.FontFace = Theme.fontText
 	label.TextColor3 = Theme.color("cream")
-	label.TextSize = 22
 	label.AutomaticSize = Enum.AutomaticSize.XY
 	label.ZIndex = 5
 	Theme.apply(label, props)
+	local merged: { [string]: any } = { stroke = false }
+	for key, value in options or {} do
+		(merged :: any)[key] = value
+	end
+	Theme.type(label, role, step, merged)
 	return label
 end
 
@@ -167,7 +171,7 @@ local function makeRow(row: Row, order: number): Frame
 		LayoutOrder = order,
 		ZIndex = 4,
 	})
-	plainText({
+	plainText("body", "xl", {
 		Text = row.label,
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.fromScale(0, 0.5),
@@ -196,7 +200,7 @@ local function makeRow(row: Row, order: number): Frame
 			color = Theme.color("sky"),
 			width = 120,
 			height = BUTTON,
-			textSize = 24,
+			step = "l",
 		})
 		edit.button.Parent = control
 		edit.button.Activated:Connect(function()
@@ -214,7 +218,7 @@ local function makeRow(row: Row, order: number): Frame
 			color = Theme.color("mint"),
 			width = 120,
 			height = BUTTON,
-			textSize = 24,
+			step = "l",
 		})
 		toggle.button.Parent = control
 		toggle.button.Activated:Connect(function()
@@ -230,12 +234,12 @@ local function makeRow(row: Row, order: number): Frame
 
 	local isChoice = SettingsConfig.choices[row.key] ~= nil
 	local less = smallButton(if isChoice then "<" else "-", control, 1)
-	local value = plainText({
+	local value = plainText("number", "m", {
 		AutomaticSize = Enum.AutomaticSize.None,
 		Size = UDim2.fromOffset(130, BUTTON),
 		LayoutOrder = 2,
 		Parent = control,
-	})
+	}, { fit = true, align = Enum.TextXAlignment.Center })
 	local more = smallButton(if isChoice then ">" else "+", control, 3)
 	less.Activated:Connect(function()
 		Settings.set(row.key, SettingsRules.step(row.key, Settings.get()[row.key], -1, SettingsConfig))
@@ -349,17 +353,16 @@ local function build()
 	rows.Parent = content
 
 	-- the build, small at the bottom (Version): which commit and which published place version this is
-	local version = plainText({
+	local version = plainText("label", "l", {
 		Name = "Version",
 		Text = Version.text(),
 		AutomaticSize = Enum.AutomaticSize.None,
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.fromScale(0.5, 1),
 		Size = UDim2.new(1, 0, 0, VERSION_HEIGHT),
-		TextSize = 14,
 		TextTransparency = 0.35,
 		Parent = window.content,
-	})
+	}, { fit = true, align = Enum.TextXAlignment.Center })
 	Version.onChanged(function()
 		version.Text = Version.text()
 	end)
@@ -386,9 +389,8 @@ local function buildHint()
 	padding.PaddingTop = UDim.new(0, 8)
 	padding.PaddingBottom = UDim.new(0, 8)
 	padding.Parent = hint
-	hintLines = plainText({
+	hintLines = plainText("body", "l", {
 		TextColor3 = Theme.color("textDark"),
-		TextSize = 18,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		LineHeight = 1.15,
 		Parent = hint,

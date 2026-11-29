@@ -535,3 +535,54 @@ describe("Scoop Chest: order in the window", function()
 		expect(#chest.items).toBe(5) -- the chest itself is untouched
 	end)
 end)
+
+describe("Scoop Chest: the window's filters", function()
+	local items = {
+		{ key = "a", rarity = "rare", mutation = "" },
+		{ key = "b", rarity = "epic", mutation = "golden" },
+		{ key = "c", rarity = "legendary", mutation = "" },
+		{ key = "d", rarity = "rare", mutation = "rainbow" },
+	}
+	local function byId(id: string)
+		for _, filter in Config.filters do
+			if filter.id == id then
+				return filter
+			end
+		end
+		return nil
+	end
+
+	it("All shows everything in its order", function()
+		local shown = ScoopChest.filterItems(items, byId("all"))
+		expect(#shown).toBe(4)
+		expect(shown[1].key).toBe("a")
+		expect(#ScoopChest.filterItems(items, nil)).toBe(4)
+	end)
+
+	it("a rarity shows only its scoops, golden and rainbow ones included", function()
+		local shown = ScoopChest.filterItems(items, byId("rare"))
+		expect(#shown).toBe(2)
+		expect(shown[1].key).toBe("a")
+		expect(shown[2].key).toBe("d")
+		expect(#ScoopChest.filterItems(items, byId("mythic"))).toBe(0)
+	end)
+
+	it("Shiny shows the golden and rainbow scoops", function()
+		local shown = ScoopChest.filterItems(items, { id = "shiny", kind = "shiny" })
+		expect(#shown).toBe(2)
+		expect(shown[1].key).toBe("b")
+		expect(shown[2].key).toBe("d")
+	end)
+
+	it("has a tab with a colour for All and every rarity, in the rarities' order", function()
+		expect(#Config.filters).toBe(#Flavors.rarities + 1)
+		expect(Config.filters[1].kind).toBe("all")
+		for index, rarity in Flavors.rarities do
+			expect(Config.filters[index + 1].id).toBe(rarity)
+			expect(Config.filters[index + 1].kind).toBe("rarity")
+		end
+		for _, filter in Config.filters do
+			expect(Config.art.window.rarityColors[filter.id] ~= nil).toBe(true)
+		end
+	end)
+end)

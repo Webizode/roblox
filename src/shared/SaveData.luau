@@ -6,8 +6,8 @@
 -- default, a step in MIGRATIONS that lifts version n to n + 1. Saves are never thrown away: missing or broken
 -- fields are repaired from the template.
 
--- an upgrade's level by its id (Config/Upgrades tracks and legacy: cone, stability, cart, luck, slots, sprinkles, bossPower,
--- sneakers); 0 is the start
+-- an upgrade's level by its id (Config/Upgrades tracks and legacy: cone, stability, cart, luck, slots, storage,
+-- sprinkles, bossPower, sneakers); 0 is the start
 export type Upgrades = { [string]: number }
 
 export type Data = {
@@ -30,7 +30,7 @@ export type Data = {
 
 -- Config/Upgrades as far as the save needs it (the levels' range, the equip slots and the cone and cart values for
 -- lifting version 3 saves). Pure modules do not require each other, so the few sums needed here are written out.
-export type Track = { start: number, perLevel: number, maxLevel: number }
+export type Track = { start: number, perLevel: number, maxLevel: number, values: { number }? }
 export type UpgradesConfig = {
 	tracks: { [string]: Track },
 	legacy: { [string]: number }?,
@@ -42,6 +42,8 @@ SaveData.VERSION = 4
 
 -- equipped slots kept when a save is repaired and no chest config is passed (Config/Chest.equipSlots)
 local DEFAULT_EQUIP_SLOTS = 3
+-- the Scoop Chest's room without the Storage upgrade (Config/Chest.capacity)
+local DEFAULT_CAPACITY = 50
 
 -- what the cone and cart levels gave before the shop (Config/Economy until 25.11.2026); a version 3 save's levels are
 -- lifted to the lowest new level that gives at least as much
@@ -49,6 +51,9 @@ local OLD_CONE_CAPACITY = { 20, 28, 36, 45, 55, 65 }
 local OLD_CART_MULTIPLIER = { 1, 1.12, 1.25, 1.38, 1.5, 1.6 }
 
 local function trackValue(track: Track, level: number): number
+	if track.values then
+		return track.values[level + 1] or track.start
+	end
 	return track.start + track.perLevel * level
 end
 
@@ -119,6 +124,7 @@ function SaveData.template(): Data
 			cart = 0,
 			luck = 0,
 			slots = 0,
+			storage = 0,
 			sprinkles = 0,
 			bossPower = 0,
 			sneakers = 0,
@@ -228,6 +234,17 @@ function SaveData.equipSlots(data: { [string]: any }, upgrades: UpgradesConfig):
 		return DEFAULT_EQUIP_SLOTS
 	end
 	local level = if type(data.upgrades) == "table" then count(data.upgrades.slots) else 0
+	return math.floor(trackValue(track, math.min(level, track.maxLevel)))
+end
+
+-- How many scoops the Scoop Chest holds at the save's Storage level (Config/Upgrades tracks.storage; without that track
+-- the default 50).
+function SaveData.chestCapacity(data: { [string]: any }, upgrades: UpgradesConfig): number
+	local track = upgrades.tracks.storage
+	if not track then
+		return DEFAULT_CAPACITY
+	end
+	local level = if type(data.upgrades) == "table" then count(data.upgrades.storage) else 0
 	return math.floor(trackValue(track, math.min(level, track.maxLevel)))
 end
 

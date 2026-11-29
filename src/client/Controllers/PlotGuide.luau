@@ -178,16 +178,15 @@ local function buildPin()
 		Parent = pinGroup,
 	})
 	pinShape(holder, Look.pin).Rotation = 90
-	Theme.text({
+	Theme.text("label", "xl", {
 		Name = "You",
 		Text = "YOU",
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, Look.pin * 1.25 + 4),
 		Size = UDim2.fromOffset(Look.pin * 1.5, Look.pin * 0.5),
-		TextScaled = true,
 		ZIndex = 4,
 		Parent = pinGroup,
-	})
+	}, { fit = true, align = Enum.TextXAlignment.Center, stroke = true })
 end
 -- The ring that lights up on the ground at the serve point when the player arrives with scoops.
 local function glow(servePoint: BasePart)

@@ -52,37 +52,36 @@ local function makeRow(row: LeaderboardRules.Shown, height: number): Frame
 	badge.Position = UDim2.fromScale(0.005, 0.05)
 	badge.BackgroundColor3 = colour(top or cfg.colours.top[3])
 	badge.BackgroundTransparency = if top then 0 else 1
-	badge.FontFace = Theme.fontMain
 	badge.Text = tostring(rank)
-	badge.TextScaled = true
 	badge.TextColor3 = if top then colour(cfg.colours.titleStroke) else colour(cfg.colours.dim)
 	local badgeCorner = Instance.new("UICorner")
 	badgeCorner.CornerRadius = UDim.new(0.5, 0)
 	badgeCorner.Parent = badge
 	badge.Parent = frame
+	-- the board is drawn in its own pixels (pixelsPerStud): the roles at a scale that fills the row, scaled into it
+	local scale = height / Theme.role("heading", "xl").size
+	Theme.type(badge, "number", "xl", { fit = true, align = Enum.TextXAlignment.Center, scale = scale, stroke = false })
 	local name = Instance.new("TextLabel")
 	name.Name = "Name"
 	name.BackgroundTransparency = 1
 	name.Position = UDim2.fromScale(0.17, 0.08)
 	name.Size = UDim2.fromScale(0.5, 0.84)
-	name.FontFace = Theme.fontMain
-	name.TextScaled = true
 	name.TextXAlignment = Enum.TextXAlignment.Left
 	name.TextColor3 = colour(cfg.colours.text)
 	name.TextTruncate = Enum.TextTruncate.AtEnd
 	name.Text = row.name
 	name.Parent = frame
+	Theme.type(name, "heading", "xl", { fit = true, scale = scale, stroke = false })
 	local coins = Instance.new("TextLabel")
 	coins.Name = "Coins"
 	coins.BackgroundTransparency = 1
 	coins.Position = UDim2.fromScale(0.68, 0.08)
 	coins.Size = UDim2.fromScale(0.31, 0.84)
-	coins.FontFace = Theme.fontText
-	coins.TextScaled = true
 	coins.TextXAlignment = Enum.TextXAlignment.Right
 	coins.TextColor3 = if top then colour(top) else colour(cfg.colours.text)
 	coins.Text = LeaderboardRules.formatCoins(row.coins)
 	coins.Parent = frame
+	Theme.type(coins, "number", "xl", { fit = true, scale = scale, stroke = false })
 	return frame
 end
 
@@ -136,12 +135,17 @@ local function addBoard(display: BasePart)
 	empty.Name = "Empty"
 	empty.BackgroundTransparency = 1
 	empty.Size = UDim2.fromScale(1, 1)
-	empty.FontFace = Theme.fontMain
-	empty.TextScaled = true
+	empty.TextWrapped = true
 	empty.TextColor3 = colour(cfg.colours.dim)
 	empty.Text = cfg.emptyText
 	empty.Visible = false
 	empty.Parent = gui
+	Theme.type(empty, "title", "xl", {
+		fit = true,
+		align = Enum.TextXAlignment.Center,
+		scale = rowHeight / Theme.role("title", "xl").size,
+		stroke = false,
+	})
 
 	gui.Parent = player:WaitForChild("PlayerGui")
 	local board = { gui = gui, scroller = scroller, empty = empty, rowHeight = rowHeight }

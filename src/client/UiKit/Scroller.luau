@@ -31,6 +31,9 @@ export type Options = {
 	-- the bar's width and its gap to the list in pixels (Config/Ui.scrollbar by default; wider on a board in the world)
 	barWidth: number?,
 	barGap: number?,
+	-- the bar's colours (Config/Ui.scrollbar tokens by default): the chest's pink thumb on a dark track
+	thumbColor: Color3?,
+	trackColor: Color3?,
 }
 
 export type Scroller = {
@@ -73,7 +76,7 @@ function Scroller.new(options: Options): Scroller
 		Position = UDim2.fromScale(1, 0),
 		Size = UDim2.new(0, barWidth, 1, 0),
 		BackgroundTransparency = 0,
-		BackgroundColor3 = Theme.color(look.track),
+		BackgroundColor3 = options.trackColor or Theme.color(look.track),
 		ZIndex = zIndex + 1,
 		Visible = false,
 		Active = true,
@@ -85,7 +88,7 @@ function Scroller.new(options: Options): Scroller
 	local thumb = Theme.frame({
 		Name = "ScrollThumb",
 		BackgroundTransparency = 0,
-		BackgroundColor3 = Theme.color(look.thumb),
+		BackgroundColor3 = options.thumbColor or Theme.color(look.thumb),
 		Size = UDim2.new(1, -4, 0, look.minThumb),
 		Position = UDim2.fromOffset(2, 0),
 		ZIndex = zIndex + 2,

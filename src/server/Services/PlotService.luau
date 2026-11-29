@@ -15,7 +15,10 @@ local Palette = require(Config:WaitForChild("Palette"))
 local MapRules = require(Shared:WaitForChild("MapRules"))
 local UiConfig = require(Config:WaitForChild("Ui"))
 
-local FONT_MAIN = Font.fromEnum((Enum.Font :: any)[UiConfig.fonts.main]) -- the plot signs (Config/Ui.fonts)
+local Typography = require(Shared:WaitForChild("Typography"))
+-- the owner's name on the plot signs: the heading role (Config/Ui roles)
+local NAME_FACE = Typography.face(UiConfig :: any, "heading")
+local NAME_FONT = Font.new(NAME_FACE.family, (Enum.FontWeight :: any)[NAME_FACE.weight])
 
 local PlotService = {}
 
@@ -112,12 +115,13 @@ local function signText(plate: BasePart, plaque: boolean): TextLabel
 	text.Position = UDim2.fromScale(0.5, 0.5)
 	text.Size = UDim2.fromScale(0.86, 0.72)
 	text.BackgroundTransparency = 1
-	text.FontFace = FONT_MAIN
+	text.FontFace = NAME_FONT
 	text.TextColor3 = SIGN_INK
 	text.TextScaled = true
+	-- a short name does not fill the whole plate (Config/Ui.worldText, pixels of the sign's SurfaceGui)
 	local limit = Instance.new("UITextSizeConstraint")
-	limit.MaxTextSize = 110
-	limit.MinTextSize = 20
+	limit.MaxTextSize = UiConfig.worldText.plotSign.max
+	limit.MinTextSize = UiConfig.worldText.plotSign.min
 	limit.Parent = text
 	text.Parent = holder
 	surface.Parent = plate

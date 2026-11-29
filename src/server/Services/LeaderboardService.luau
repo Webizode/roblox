@@ -28,7 +28,10 @@ local UiConfig = require(Config:WaitForChild("Ui"))
 local LeaderboardRules = require(Shared:WaitForChild("LeaderboardRules"))
 
 -- the game's main font (Config/Ui.fonts) for the title
-local FONT_MAIN = Font.fromEnum((Enum.Font :: any)[UiConfig.fonts.main])
+local Typography = require(Shared:WaitForChild("Typography"))
+-- the board's title: the title role (Config/Ui roles)
+local TITLE_FACE = Typography.face(UiConfig :: any, "title")
+local TITLE_FONT = Font.new(TITLE_FACE.family, (Enum.FontWeight :: any)[TITLE_FACE.weight])
 
 local LeaderboardService = {}
 
@@ -95,8 +98,13 @@ local function makeHeader(header: BasePart)
 	local title = Instance.new("TextLabel")
 	title.BackgroundTransparency = 1
 	title.Size = UDim2.fromScale(1, 1)
-	title.FontFace = FONT_MAIN
+	title.FontFace = TITLE_FONT
 	title.TextScaled = true
+	-- scaled to its box, so the font's lift is a share of the box
+	local lift = Instance.new("UIPadding")
+	lift.PaddingTop = UDim.new(TITLE_FACE.lift, 0)
+	lift.PaddingBottom = UDim.new(-TITLE_FACE.lift, 0)
+	lift.Parent = title
 	title.Text = cfg.title
 	title.TextColor3 = colour(cfg.colours.titleText)
 	local stroke = Instance.new("UIStroke")

@@ -7,19 +7,12 @@ local Config = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")
 local UiConfig = require(Config:WaitForChild("Ui"))
 local Flavors = require(Config:WaitForChild("Flavors"))
 local Palette = require(Config:WaitForChild("Palette"))
+local Typography = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Typography"))
+local Screen = require(script.Parent:WaitForChild("Screen"))
 
 local Theme = {}
 
 Theme.config = UiConfig
--- The game's two fonts (Config/Ui.fonts): every text sets one of these, none names a font itself. The Enum forms are
--- for measuring text (TextService:GetTextSize takes no Font).
-Theme.fontMainEnum = (Enum.Font :: any)[UiConfig.fonts.main] :: Enum.Font
-Theme.fontTextEnum = (Enum.Font :: any)[UiConfig.fonts.textEnum] :: Enum.Font
-Theme.fontMain = Font.fromEnum(Theme.fontMainEnum) -- Luckiest Guy: buttons, titles, badges, messages
--- Nunito ExtraBold: descriptions, passive texts, card details, hints, settings, small numbers
-Theme.fontText = Font.new(UiConfig.fonts.text.family, (Enum.FontWeight :: any)[UiConfig.fonts.text.weight])
--- Nunito Black: the number displays (coins, the scoop count and its worth, shop prices)
-Theme.fontNumbers = Font.new(UiConfig.fonts.numbers.family, (Enum.FontWeight :: any)[UiConfig.fonts.numbers.weight])
 Theme.icons = UiConfig.icons
 
 -- the six rarities in order, common to golden (Config/Flavors.rarityColors)
@@ -108,33 +101,172 @@ function Theme.gloss(parent: GuiObject, wide: boolean?)
 	return gloss
 end
 
--- Moves a word in the main font down to the middle of its box (Config/Ui.mainFontLift).
-function Theme.centreMain(label: TextLabel)
-	local padding = Instance.new("UIPadding")
-	padding.Name = "FontLift"
-	padding.PaddingTop = UDim.new(UiConfig.mainFontLift, 0)
-	padding.Parent = label
+-- ================================================================================================= text roles ===
+-- Every text of the game has a role and a step (Config/Ui roles, Typography): title, heading, button, body, number,
+-- label at s, m, l or xl. Theme.type gives a text its role's font, its size on this device (Config/Ui textScale, again
+-- when the device changes), its outline, a fixed inner space left and right, and moves it down by its font's lift
+-- (measured from the real size in TextBounds, so it holds for scaled text too). Nothing else sets a font or a size.
+
+export type Step = Typography.Step
+export type TypeOptions = {
+	fit: boolean?, -- TextScaled inside the box, at most the role's size (UITextSizeConstraint), at least its min
+	align: Enum.TextXAlignment?, -- else the label keeps its own
+	stroke: boolean?, -- false: no outline even if the role has one; true: one even if it has none
+	strokeColor: Color3?,
+	strokeThickness: number?, -- design pixels instead of the role's
+	padX: number?, -- design pixels instead of the role's inner space
+	scale: number?, -- a share of the role's size (a number inside a small badge)
+}
+
+type Typed = { role: string, step: string, options: TypeOptions }
+local typed: { [TextLabel | TextButton | TextBox]: Typed } = setmetatable({}, { __mode = "k" }) :: any
+
+local function device(): string
+	local plan = Screen.plan()
+	return if plan then plan.device else "pc"
 end
 
--- A word in the kit's style: white with the chocolate outline round every letter, in the main font (numbers and
--- hints pass FontFace = Theme.fontText).
-function Theme.text(props: { [string]: any }?): TextLabel
+-- The role at a step on this device (font, sizes, outline, inner space).
+function Theme.role(role: string, step: Step?): Typography.Resolved
+	return Typography.resolve(UiConfig :: any, role, step or "m", device())
+end
+
+-- The Font of a role (for a TextButton's own text or a TextBox).
+function Theme.font(role: string): Font
+	local face = Typography.resolve(UiConfig :: any, role, "m", "pc").face
+	return Font.new(face.family, (Enum.FontWeight :: any)[face.weight])
+end
+
+local function child(label: Instance, className: string, name: string): any
+	local found = label:FindFirstChild(name)
+	if found and found:IsA(className) then
+		return found
+	end
+	local made = Instance.new(className)
+	made.Name = name
+	made.Parent = label
+	return made
+end
+
+local function applyType(label: TextLabel | TextButton | TextBox, entry: Typed)
+	local resolved = Theme.role(entry.role, entry.step :: any)
+	local options = entry.options
+	local size = math.max(resolved.min, math.floor(resolved.size * (options.scale or 1) + 0.5))
+	label.FontFace = Font.new(resolved.face.family, (Enum.FontWeight :: any)[resolved.face.weight])
+	label.TextSize = size
+	label.TextYAlignment = Enum.TextYAlignment.Center
+	if options.align then
+		label.TextXAlignment = options.align
+	end
+	if options.fit then
+		label.TextScaled = true
+		local limit = child(label, "UITextSizeConstraint", "TypeLimit") :: UITextSizeConstraint
+		limit.MaxTextSize = size
+		limit.MinTextSize = math.min(resolved.min, size)
+	else
+		label.TextScaled = false
+		local limit = label:FindFirstChild("TypeLimit")
+		if limit then
+			limit:Destroy()
+		end
+	end
+
+	-- the fixed inner space, and the font's lift: top down by the lift, bottom up by as much (the box keeps its height,
+	-- so a scaled text does not shrink from it)
+	local padding = child(label, "UIPadding", "Type") :: UIPadding
+	local padX = options.padX or resolved.padX
+	padding.PaddingLeft = UDim.new(0, padX)
+	padding.PaddingRight = UDim.new(0, padX)
+	local function lift()
+		local real = if label.TextScaled and label.TextBounds.Y > 0 then label.TextBounds.Y else size
+		local pixels = Typography.lift(resolved.face, real)
+		padding.PaddingTop = UDim.new(0, pixels)
+		padding.PaddingBottom = UDim.new(0, -pixels)
+	end
+	lift()
+	if not label:GetAttribute("TypeWatched") then
+		label:SetAttribute("TypeWatched", true)
+		label:GetPropertyChangedSignal("TextBounds"):Connect(function()
+			local current = typed[label]
+			if current then
+				local face = Theme.role(current.role, current.step :: any).face
+				local real = if label.TextScaled and label.TextBounds.Y > 0 then label.TextBounds.Y else label.TextSize
+				local pixels = Typography.lift(face, real)
+				local pad = label:FindFirstChild("Type") :: UIPadding?
+				if pad and pad.PaddingTop.Offset ~= pixels then
+					pad.PaddingTop = UDim.new(0, pixels)
+					pad.PaddingBottom = UDim.new(0, -pixels)
+				end
+			end
+		end)
+	end
+
+	-- the outline round the letters
+	local thickness = options.strokeThickness or resolved.stroke
+	local wantStroke = if options.stroke == nil then thickness > 0 else options.stroke
+	local stroke = label:FindFirstChild("TypeStroke") :: UIStroke?
+	if wantStroke then
+		local made = stroke or child(label, "UIStroke", "TypeStroke") :: UIStroke
+		made.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+		made.LineJoinMode = Enum.LineJoinMode.Round
+		made.Color = options.strokeColor or Theme.color("outline")
+		made.Thickness = math.max(1, thickness)
+	elseif stroke then
+		stroke:Destroy()
+	end
+end
+
+-- Gives `label` the role `role` at `step` (see above); again when the device changes.
+function Theme.type(label: TextLabel | TextButton | TextBox, role: string, step: Step?, options: TypeOptions?)
+	local entry = { role = role, step = step or "m", options = options or {} }
+	typed[label] = entry
+	applyType(label, entry)
+	-- a face drawn in capitals (Config/Ui faces `caps`: Luckiest Guy, whose small letters are odd capitals) gets its
+	-- words upper-cased, also when the text changes later; rich text keeps its case (its tags would break)
+	local face = Typography.face(UiConfig :: any, role)
+	if face.caps and not label:IsA("TextBox") and not label:GetAttribute("TypeCaps") then
+		label:SetAttribute("TypeCaps", true)
+		local function upper()
+			if not label.RichText and label.Text ~= string.upper(label.Text) then
+				label.Text = string.upper(label.Text)
+			end
+		end
+		upper()
+		label:GetPropertyChangedSignal("Text"):Connect(upper)
+	end
+end
+
+-- Changes only the outline colour of a typed text (a card in a rarity's colour).
+function Theme.setStrokeColor(label: TextLabel | TextButton | TextBox, color: Color3)
+	local entry = typed[label]
+	if entry then
+		entry.options.strokeColor = color
+	end
+	local stroke = label:FindFirstChild("TypeStroke") :: UIStroke?
+	if stroke then
+		stroke.Color = color
+	end
+end
+
+Screen.onChanged(function()
+	for label, entry in typed do
+		if label.Parent then
+			applyType(label, entry)
+		end
+	end
+end)
+
+-- A text in the kit's style, of a role at a step: white with the chocolate outline (if the role has one). `props` are
+-- set first (Text, Position, Size, colours, TextXAlignment ...), then the role; `options` as for Theme.type.
+function Theme.text(role: string, step: Step?, props: { [string]: any }?, options: TypeOptions?): TextLabel
 	local label = Instance.new("TextLabel")
 	label.BackgroundTransparency = 1
-	label.FontFace = Theme.fontMain
 	label.TextColor3 = Theme.color("text")
-	label.TextSize = 22
 	label.Text = ""
+	local resolved = Typography.resolve(UiConfig :: any, role, step or "m", "pc")
+	label.TextXAlignment = (Enum.TextXAlignment :: any)[resolved.align]
 	apply(label, props)
-	if label.FontFace.Family == Theme.fontMain.Family then
-		Theme.centreMain(label)
-	end
-	local stroke = Instance.new("UIStroke")
-	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
-	stroke.Color = Theme.color("outline")
-	stroke.Thickness = UiConfig.textStroke
-	stroke.LineJoinMode = Enum.LineJoinMode.Round
-	stroke.Parent = label
+	Theme.type(label, role, step, options)
 	return label
 end
 

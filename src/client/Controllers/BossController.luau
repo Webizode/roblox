@@ -322,12 +322,11 @@ local function buildHud()
 		Visible = false,
 		Parent = gui,
 	})
-	barName = Theme.text({
+	barName = Theme.text("title", "s", {
 		Name = "Name",
 		Size = UDim2.new(1, 0, 0, 30),
-		TextSize = 28,
 		Parent = barHolder,
-	})
+	}, { fit = true })
 	local track = Theme.frame({
 		Name = "Track",
 		Position = UDim2.fromOffset(0, 32),
@@ -346,40 +345,34 @@ local function buildHud()
 		Parent = track,
 	})
 	Theme.corner(barFill, UDim.new(0.5, 0))
-	barTimer = Theme.text({
+	barTimer = Theme.text("number", "m", {
 		Name = "Timer",
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -14, 0.5, 0),
 		Size = UDim2.new(0, 90, 1, -6),
-		TextScaled = true,
-		TextXAlignment = Enum.TextXAlignment.Right,
-		FontFace = Theme.fontText,
 		ZIndex = 3,
 		Parent = track,
-	})
-	barTruce = Theme.text({
+	}, { fit = true, align = Enum.TextXAlignment.Right })
+	barTruce = Theme.text("label", "xl", {
 		Name = "Truce",
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.new(0, 14, 0.5, 0),
 		Size = UDim2.new(0, 120, 1, -6),
-		TextScaled = true,
-		TextXAlignment = Enum.TextXAlignment.Left,
 		Text = "TRUCE",
 		TextColor3 = Theme.color("mint"),
 		ZIndex = 3,
 		Parent = track,
-	})
+	}, { fit = true, align = Enum.TextXAlignment.Left, stroke = true })
 
-	countdown = Theme.text({
+	countdown = Theme.text("title", "s", {
 		Name = "Countdown",
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, 100),
 		Size = UDim2.fromOffset(520, 34),
-		TextSize = 30,
 		TextColor3 = Theme.color("yellow"),
 		Visible = false,
 		Parent = gui,
-	})
+	}, { fit = true })
 
 	banner = Theme.frame({
 		Name = "Banner",
@@ -389,19 +382,17 @@ local function buildHud()
 		Visible = false,
 		Parent = gui,
 	})
-	bannerTitle = Theme.text({
+	bannerTitle = Theme.text("title", "xl", {
 		Name = "Title",
 		Size = UDim2.fromScale(1, 0.6),
-		TextScaled = true,
 		Parent = banner,
-	})
-	bannerLine = Theme.text({
+	}, { fit = true })
+	bannerLine = Theme.text("heading", "xl", {
 		Name = "Line",
 		Position = UDim2.fromScale(0.05, 0.62),
 		Size = UDim2.fromScale(0.9, 0.38),
-		TextScaled = true,
 		Parent = banner,
-	})
+	}, { fit = true })
 	-- smaller on small screens
 	local scale = Instance.new("UIScale")
 	scale.Parent = barHolder
@@ -647,14 +638,13 @@ local function buildSign(at: Vector3)
 	rim.Color = Theme.color("cream")
 	rim.Thickness = 4
 	rim.Parent = signFrame
-	signLabel = Theme.text({
+	signLabel = Theme.text("title", "xl", {
 		Name = "Text",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromScale(0.9, 0.78),
-		TextScaled = true,
 		Parent = signFrame,
-	})
+	}, { fit = true, align = Enum.TextXAlignment.Center })
 	billboard.Parent = player:WaitForChild("PlayerGui")
 	signGui = billboard
 end
@@ -718,14 +708,13 @@ local function buildStudioPanel()
 	list.Padding = UDim.new(0, 6)
 	list.SortOrder = Enum.SortOrder.LayoutOrder
 	list.Parent = panel
-	Theme.text({
+	Theme.text("heading", "m", {
 		Name = "Title",
 		Text = "BOSS TEST",
-		TextSize = 18,
 		Size = UDim2.new(1, 0, 0, 20),
 		LayoutOrder = 0,
 		Parent = panel,
-	})
+	}, { fit = true })
 	local buttons = {
 		{ "Ice Brute", "iceBrute", "sky" },
 		{ "Gummy Bear", "gummyBear", "pink" },
@@ -745,12 +734,11 @@ local function buildStudioPanel()
 		button.Parent = panel
 		Theme.corner(button, UDim.new(0.5, 0))
 		Theme.outline(button, 2)
-		Theme.text({
+		Theme.text("button", "m", {
 			Text = entry[1],
-			TextSize = 18,
 			Size = UDim2.fromScale(1, 1),
 			Parent = button,
-		})
+		}, { fit = true, align = Enum.TextXAlignment.Center })
 		button.Activated:Connect(function()
 			Remotes.StudioBossCommand:FireServer(entry[2])
 		end)

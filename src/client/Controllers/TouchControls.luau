@@ -237,16 +237,15 @@ local function makeButton(id: string)
 		})
 	end
 	-- the word scaled into its box, never over the button's edge
-	Theme.text({
+	Theme.text("button", "xl", {
 		Name = "Label",
 		Text = spec.label,
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, if icon then 0.76 else 0.5),
 		Size = UDim2.fromScale(0.78, if icon then TouchConfig.labelHeight else 0.3),
-		TextScaled = true,
 		ZIndex = 5,
 		Parent = button,
-	})
+	}, { fit = true, align = Enum.TextXAlignment.Center, padX = 0 })
 	Anim.button(button)
 
 	local entry: Button = { id = id, button = button, stroke = stroke, shown = true }
@@ -287,16 +286,15 @@ local function makeProxy(id: string)
 	box.Visible = false
 	Theme.corner(box, UDim.new(0, 12))
 	local stroke = Theme.outline(box, 3)
-	Theme.text({
+	Theme.text("button", "l", {
 		Name = "Label",
 		Text = PANELS.labels[id],
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromScale(0.9, 0.6),
-		TextScaled = true,
 		ZIndex = 3,
 		Parent = box,
-	})
+	}, { fit = true, align = Enum.TextXAlignment.Center })
 	box.InputBegan:Connect(function(input)
 		if editing and pointer(input) then
 			startDrag(id, input)
@@ -513,38 +511,33 @@ local function buildEditor()
 		panel.Position = UDim2.fromOffset(math.round(plan.frame.x), math.round(plan.frame.y))
 	end)
 
-	Theme.text({
+	Theme.text("title", "m", {
 		Name = "Title",
 		Text = "EDIT CONTROLS",
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, 10),
 		Size = UDim2.new(1, -40, 0, 34),
-		TextScaled = true,
 		Parent = panel,
-	})
-	local hint = Theme.text({
+	}, { fit = true, align = Enum.TextXAlignment.Center })
+	local hint = Theme.text("body", "l", {
 		Name = "Hint",
 		Text = "Drag a button or display to move it. Tap one, then use the slider to resize it.",
-		FontFace = Theme.fontText,
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, 46),
 		Size = UDim2.new(1, -40, 0, 22),
-		TextScaled = true,
 		Parent = panel,
-	})
+	}, { fit = true, align = Enum.TextXAlignment.Center })
 	hint.TextColor3 = Theme.color("hint")
 
 	-- the size slider
-	sizeLabel = Theme.text({
+	sizeLabel = Theme.text("heading", "m", {
 		Name = "SizeLabel",
 		Text = "SIZE",
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.fromOffset(24, 96),
 		Size = UDim2.fromOffset(190, 26),
-		TextScaled = true,
-		TextXAlignment = Enum.TextXAlignment.Left,
 		Parent = panel,
-	})
+	}, { fit = true, align = Enum.TextXAlignment.Left })
 	track = Theme.frame({
 		Name = "Track",
 		BackgroundTransparency = 0,

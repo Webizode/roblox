@@ -36,22 +36,20 @@ function LuckyPopup.show(at: Vector3, color: Color3, line: string)
 	local scale = Instance.new("UIScale")
 	scale.Scale = 0.2
 	scale.Parent = board
-	local word = Theme.text({
+	local word = Theme.text("title", "xl", {
 		Name = "Word",
 		Text = "LUCKY!",
 		TextColor3 = color,
-		TextScaled = true,
 		Size = UDim2.fromScale(1, 0.68),
-	})
+	}, { fit = true, align = Enum.TextXAlignment.Center })
 	word.Parent = board
-	local small = Theme.text({
+	local small = Theme.text("heading", "xl", {
 		Name = "Line",
 		Text = line,
 		TextColor3 = Theme.lighter(color, 0.25),
-		TextScaled = true,
 		Position = UDim2.fromScale(0.1, 0.68),
 		Size = UDim2.fromScale(0.8, 0.32),
-	})
+	}, { fit = true, align = Enum.TextXAlignment.Center })
 	small.Parent = board
 
 	TweenService:Create(scale, TweenInfo.new(LOOK.popTime, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {

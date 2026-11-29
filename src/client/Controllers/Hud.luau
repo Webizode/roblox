@@ -132,10 +132,8 @@ local function buildAmmo()
 		})
 		ammoSlots[index] = { slot = slot, clip = clip, spent = spent, full = true }
 	end
-	reloadText = Theme.text({
+	reloadText = Theme.text("number", "xl", {
 		Name = "Reload",
-		FontFace = Theme.fontText,
-		TextSize = 40,
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		AutomaticSize = Enum.AutomaticSize.XY,
@@ -267,7 +265,7 @@ local function buildBottom()
 	towerPill.Position = UDim2.new(0.5, 0, 1, -UiConfig.shadow)
 	towerPill.Visible = false
 	towerPill.Parent = bottom
-	countText = Widgets.pillNumber(tower.row, "Count", L.text, 1)
+	countText = Widgets.pillNumber(tower.row, "Count", "xl", 1)
 	local worth = Theme.frame({
 		Name = "Worth",
 		AutomaticSize = Enum.AutomaticSize.X,
@@ -287,19 +285,17 @@ local function buildBottom()
 		ZIndex = 5,
 		Parent = worth,
 	})
-	worthText = Widgets.pillNumber(worth, "Amount", L.worthText, 2)
+	worthText = Widgets.pillNumber(worth, "Amount", "l", 2)
 	worthText.TextColor3 = COLORS.yellow
-	steadyText = Theme.text({
+	steadyText = Theme.text("number", "m", {
 		Name = "Steady",
-		FontFace = Theme.fontText,
-		TextSize = L.steadyText,
 		TextColor3 = COLORS.mint,
 		AutomaticSize = Enum.AutomaticSize.X,
-		Size = UDim2.fromOffset(0, L.steadyText + 4),
+		Size = UDim2.fromOffset(0, Theme.role("number", "m").size + 4),
 		LayoutOrder = 3,
 		Visible = false,
 		Parent = tower.row,
-	}) -- the count pops the pill when it changes; a full cone says so in red (from the count it heads for)
+	}, { align = Enum.TextXAlignment.Center }) -- the count pops the pill when it changes; a full cone says so in red (from the count it heads for)
 	countCounter = Widgets.counter(function(count)
 		local full = towerCapacity > 0 and towerCount >= towerCapacity
 		countText.Text = if full

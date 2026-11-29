@@ -1,4 +1,4 @@
--- Older helpers for 2D UI (ink cards, the main font, rounded corners); new UI is built from UiKit. Ui.color knows the
+-- Older helpers for 2D UI (ink cards, role texts, rounded corners); new UI is built from UiKit. Ui.color knows the
 -- world colours (Config/Palette) and, for names the world lacks, the kit's (Config/Ui.colors). The crosshair, the
 -- knockdown meter, the kill feed and the scoop name signs are built from these helpers.
 
@@ -11,7 +11,6 @@ local Theme = require(script.Parent:WaitForChild("UiKit"):WaitForChild("Theme"))
 
 local Ui = {}
 
-Ui.FONT = Theme.fontMain -- the kill feed, hit messages, PROTECTED and the scoop signs (Config/Ui.fonts)
 Ui.CARD_TRANSPARENCY = 0.15
 
 local scales: { UIScale } = {}
@@ -83,32 +82,15 @@ function Ui.card(props: { [string]: any }?, radius: UDim?): (Frame, UIStroke)
 	return frame, Ui.stroke(frame, "vanilla", 2, 0.6)
 end
 
-function Ui.button(props: { [string]: any }?): TextButton
-	local button = Instance.new("TextButton")
-	button.BackgroundColor3 = Ui.color("ink")
-	button.BackgroundTransparency = Ui.CARD_TRANSPARENCY
-	button.BorderSizePixel = 0
-	button.AutoButtonColor = true
-	button.FontFace = Ui.FONT
-	button.TextColor3 = Ui.color("vanilla")
-	button.TextSize = 22
-	button.Text = ""
-	apply(button, props)
-	Ui.corner(button)
-	Ui.stroke(button, "vanilla", 2, 0.6)
-	return button
-end
-
--- Text that sizes itself to its content.
-function Ui.text(props: { [string]: any }?): TextLabel
+-- Text of a role at a step (Theme.type) that sizes itself to its content, vanilla on the world by default.
+function Ui.text(role: string, step: Theme.Step, props: { [string]: any }?, options: Theme.TypeOptions?): TextLabel
 	local label = Instance.new("TextLabel")
 	label.BackgroundTransparency = 1
-	label.FontFace = Ui.FONT
 	label.TextColor3 = Ui.color("vanilla")
-	label.TextSize = 22
 	label.AutomaticSize = Enum.AutomaticSize.XY
 	label.Size = UDim2.fromOffset(0, 0)
 	apply(label, props)
+	Theme.type(label, role, step, options)
 	return label
 end
 

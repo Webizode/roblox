@@ -55,11 +55,15 @@ function KnockMeter.Init()
 	view.root.Size = UDim2.fromOffset(Look.width, Look.height)
 	view.root.Parent = holder
 
-	label = Ui.text({ Text = "PROTECTED", TextSize = 14, AnchorPoint = Vector2.new(0.5, 0) })
+	label = Ui.text(
+		"label",
+		"xl",
+		{ Text = "PROTECTED", AnchorPoint = Vector2.new(0.5, 0) },
+		{ stroke = true, strokeThickness = 2 }
+	)
 	label.Position = UDim2.fromOffset(0, Look.below + Look.height + 3)
 	label.TextColor3 = Color3.fromHex(Bar.colors.protected)
 	label.Visible = false
-	Ui.stroke(label, "outline", 2, 0).ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
 	label.Parent = holder
 end
 
