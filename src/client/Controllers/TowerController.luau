@@ -313,7 +313,7 @@ local function updateHud(root: BasePart)
 					nil,
 					Flavors.byId,
 					Flavors.rarities,
-					ChestConfig,
+					registry.ChestController.config(),
 					registry.ChestController.seen(),
 					registry.ChestController.autoSell()
 				).kept

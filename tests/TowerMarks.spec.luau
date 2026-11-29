@@ -3,48 +3,8 @@ local describe, it, expect = harness.describe, harness.it, harness.expect
 
 local TowerMarks = require("../src/shared/TowerMarks")
 local Flavors = require("../src/shared/Config/Flavors")
-local Look = require("../src/shared/Config/TowerScoops")
 
-local RING = Look.rarityRing
 local RARITIES = Flavors.rarities
-
-local function ring(rarity: string?, quality: string?)
-	return TowerMarks.ring(rarity, quality or "high", RING, RARITIES, "#123456")
-end
-
-describe("Rarity rings on a tower", function()
-	it("has none under a common scoop or one of an unknown rarity", function()
-		expect(ring("common")).toBeNil()
-		expect(ring(nil)).toBeNil()
-		expect(ring("nonsense")).toBeNil()
-	end)
-
-	it("is plain for uncommon and rare, glows from epic and glints for a legendary", function()
-		for _, rarity in { "uncommon", "rare" } do
-			local r = ring(rarity)
-			expect(r.glow).toBe(false)
-			expect(r.sparkle).toBe(false)
-		end
-		expect(ring("epic").glow).toBe(true)
-		expect(ring("epic").sparkle).toBe(false)
-		expect(ring("legendary").glow).toBe(true)
-		expect(ring("legendary").sparkle).toBe(true)
-		expect(ring("legendary").color).toBe("#123456")
-	end)
-
-	it("drops the glow on low quality and the glints on medium", function()
-		expect(ring("legendary", "low").glow).toBe(false)
-		expect(ring("legendary", "low").sparkle).toBe(false)
-		expect(ring("legendary", "medium").glow).toBe(true)
-		expect(ring("legendary", "medium").sparkle).toBe(false)
-		expect(ring("uncommon", "low") ~= nil).toBe(true)
-	end)
-
-	it("names rarities the config knows", function()
-		expect(TowerMarks.rank(RING.glowFrom, RARITIES)).toBeGreaterThan(0)
-		expect(TowerMarks.rank(RING.sparkleFrom, RARITIES)).toBeGreaterThan(0)
-	end)
-end)
 
 describe("The rarest scoop on a tower", function()
 	local byId = {

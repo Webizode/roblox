@@ -22,9 +22,10 @@ return {
 
 	-- The name and value over a scoop in flight or lying on the ground (not on a tower): readable up to maxDistance
 	-- studs, a fixed size on screen, so it stays readable on a phone. height: studs above the scoop's centre.
-	-- "Mint 5[coin]": the design is drawn at textSize; on screen the text is screenShare of the screen's height, between
-	-- minText and textSize pixels (a phone about 11, a PC 20; phone test 17.11.2026: 20 px stood big in the middle of
-	-- the picture). The coin keeps coinGap pixels after the number.
+	-- "Mint 5[coin]": the design is drawn with its name at textSize (the heading role at m, Theme.type, the worth in
+	-- the number role at l); on screen the text is screenShare of the screen's height, between minText and textSize
+	-- pixels (a phone about 11, a PC 20; phone test 17.11.2026: 20 px stood big in the middle of the picture). The coin
+	-- keeps coinGap pixels after the number.
 	label = {
 		maxDistance = 40,
 		height = 1.7,
@@ -46,27 +47,6 @@ return {
 		-- seconds: where the scoops will come down shows itself
 		flash = 0.7,
 		flashTransparency = 0.15, -- how strong it lights up first (0 before 25.11.2026: a full Neon flash glared)
-	},
-	-- The ring under a tower scoop from uncommon on (user 28.11.2026: in the stack one could not tell the rarities apart;
-	-- TowerVisual, TowerMarks.ring), on every tower: a thin torus round the scoop's drip rim, where it sits on the scoop
-	-- below, in the colour of the landing circle and the trail (golden for a legendary). Plain from uncommon, glowing a
-	-- little (Neon, see-through) from `glowFrom`, a few gold glints from `sparkleFrom`; low VFX quality neither, medium
-	-- no glints. One part per scoop, no Highlight (Roblox draws only 31 at once).
-	rarityRing = {
-		part = "TowerRarityRing", -- ReplicatedStorage.<part>: the torus, 1.96 studs across and 0.1 thick at scale 1
-		height = -0.8, -- studs from the scoop's centre: its rim (radius about 0.89 there, all 52 Meshy models)
-		transparency = 0, -- plain
-		glowFrom = "epic",
-		glowTransparency = 0.3,
-		sparkleFrom = "legendary",
-		sparkle = {
-			texture = "star", -- Config/Vfx.textures
-			rate = 1.5, -- glints per second and ring
-			size = { 0.15, 0.3 },
-			lifetime = { 0.5, 0.9 },
-			lightEmission = 0.8,
-			maxDistance = 60, -- studs from the camera; farther rings do not glint
-		},
 	},
 	-- The name over a scoop: "EPIC Tiramisu" in the rarity's colour (the ring's), for `time` seconds, rising a little
 	-- and fading. Over the own tower's new top scoop when it is caught; over a rival's tower while one aims at it (the

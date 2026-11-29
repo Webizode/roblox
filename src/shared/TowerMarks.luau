@@ -1,37 +1,12 @@
 --!strict
 -- What tells the rarities apart on a stacked tower (user 28.11.2026: in the stack one could not see which scoop has
--- which rarity): the thin ring under a scoop (TowerVisual, Config/TowerScoops rarityRing), the name over a scoop just
--- caught and over a rival's tower one aims at (TowerNameTag, Controllers/TowerPeek). Pure: no Roblox globals, no
--- requires; the configs come in as arguments.
+-- which rarity): the name over a scoop just caught and over a rival's tower one aims at (TowerNameTag,
+-- Controllers/TowerPeek). Pure: no Roblox globals, no requires; the configs come in as arguments.
 
 local TowerMarks = {}
 
-export type Ring = {
-	color: string, -- hex
-	glow: boolean, -- Neon, a little see-through
-	sparkle: boolean, -- a few glints round it (legendary)
-}
-
 local function rank(rarity: string, rarities: { string }): number
 	return table.find(rarities, rarity) or 0
-end
-TowerMarks.rank = rank
-
--- The ring under a scoop of `rarity` at the VFX quality ("high", "medium", "low"; unknown counts as high), or nil: a
--- common one (and an unknown rarity) has none. Its colour is the landing circle's and the trail's (`color`, from
--- RarityFlight.circleColor: the rarity's, golden for a legendary). From `config.glowFrom` on it glows, from
--- `config.sparkleFrom` on it glints; low quality neither, medium no glints.
-function TowerMarks.ring(rarity: string?, quality: string, config: any, rarities: { string }, color: string): Ring?
-	if not rarity or rarity == "common" then
-		return nil
-	end
-	local r = rank(rarity, rarities)
-	if r == 0 then
-		return nil
-	end
-	local glow = quality ~= "low" and r >= rank(config.glowFrom, rarities)
-	local sparkle = quality ~= "low" and quality ~= "medium" and r >= rank(config.sparkleFrom, rarities)
-	return { color = color, glow = glow, sparkle = sparkle }
 end
 
 -- The place (1 = bottom) of the rarest scoop on a tower, the highest of them when several share that rarity; nil for

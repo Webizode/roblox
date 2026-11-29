@@ -28,6 +28,7 @@ local RIM = 14
 local CONTENT_LESS = 98
 local TITLE_SIDE = 100 -- each side of the title stays free for the sprinkles and the close button
 local DIM = 0.45 -- the dim behind an open window
+local FILL_TOP = 4 -- screen pixels: where a `fill` window may start
 local WINDOW_MARGIN = 16 -- design pixels kept free round a window (and its title plaque) inside the HUD's frame
 local ART_TITLE = { width = 380, height = 76 } -- the title pill of a window with own pictures but no title picture
 
@@ -58,6 +59,9 @@ export type Art = {
 	-- the title is painted on the panel (a plaque without words): only the live word, `titleText` its box (design
 	-- pixels, centred at titleY), in the main font with the chocolate outline
 	titleText: { width: number, height: number }?,
+	-- the title, plaque and words, is part of the panel picture (the Scoop Chest since 27.11.2026): nothing is drawn
+	-- for it, and the picture holds everything, so nothing reaches out of the window's box
+	titleInPanel: boolean?,
 	-- an own close button: its picture, its middle (design pixels from the window's top left) and its size
 	close: { image: string, x: number, y: number, size: number }?,
 }
@@ -67,15 +71,20 @@ local current: Window? = nil
 -- props: name, title, color (the window's accent, e.g. a message's big line), width, height (design pixels; the
 -- content area is height - 98 high, the window itself as much taller as its glaze needs). hudAway: the window pops up
 -- bigger (Config/Ui.windowPop), the dim fades in, and the HUD glides out to the screen edges while it is open (HudAway).
-function Window.new(props: {
-	name: string,
-	title: string,
-	color: Color3,
-	width: number?,
-	height: number?,
-	hudAway: boolean?,
-	art: Art?,
-}): Window
+function Window.new(
+	props: {
+		name: string,
+		title: string,
+		color: Color3,
+		width: number?,
+		height: number?,
+		hudAway: boolean?,
+		art: Art?,
+		-- as big as the screen's free frame allows, also bigger than the HUD's scale (the Scoop Chest, user 28.11.2026:
+		-- "das Fenster nimmt mehr vom Bildschirm ein")
+		fill: boolean?,
+	}
+): Window
 	local art = props.art
 	local width = props.width or 560
 	local contentHeight = (props.height or 380) - CONTENT_LESS
@@ -109,10 +118,9 @@ function Window.new(props: {
 	local fit = 1
 	local popTween: Tween? = nil
 	-- what reaches out of the window's box: the title plaque over the top edge (own pictures) or the close button
-	local overTop = if art
-			and art.title
-			and art.titleSize
-		then math.max(13, art.titleSize.Y / 2 - (art.titleY or 0))
+	local overTop = if art and art.titleInPanel
+		then 0
+		elseif art and art.title and art.titleSize then math.max(13, art.titleSize.Y / 2 - (art.titleY or 0))
 		elseif art then math.max(13, ART_TITLE.height / 2 - (art.titleY or 0))
 		else 13
 	Screen.onChanged(function(plan)
@@ -121,8 +129,12 @@ function Window.new(props: {
 		-- (phone test 17.11.2026) a touch screen let the window reach up under Roblox's top bar, and the close button
 		-- sat on the gear.
 		local frame = plan.frame
+		if props.fill then
+			-- up to the screen's top: the window's top corners are see-through glaze, Roblox's buttons stay free
+			frame = { x = frame.x, y = FILL_TOP, w = frame.w, h = frame.y + frame.h - FILL_TOP }
+		end
 		local needW, needH = width + 2 * WINDOW_MARGIN, height + overTop + 2 * WINDOW_MARGIN
-		fit = math.min(plan.scale, frame.w / needW, frame.h / needH)
+		fit = math.min(if props.fill then math.huge else plan.scale, frame.w / needW, frame.h / needH)
 		local top = frame.y + (frame.h - needH * fit) / 2 + (WINDOW_MARGIN + overTop) * fit
 		root.Position = UDim2.fromOffset(math.round(frame.x + frame.w / 2), math.round(top + height * fit / 2))
 		if not (popTween and popTween.PlaybackState == Enum.PlaybackState.Playing) then
@@ -152,23 +164,21 @@ function Window.new(props: {
 		if square then
 			square:Destroy()
 		end
-		if art.titleText then
+		if art.titleInPanel then
+			-- nothing to draw: the plaque with its words is in the panel picture (marked for whoever looks for a title)
+			panel:SetAttribute("TitleInPanel", true)
+		elseif art.titleText then
 			-- the plaque is in the panel picture: only the word, live, with a thick chocolate outline
-			local word = Theme.text({
+			Theme.text("title", "l", {
 				Name = "Title",
 				Text = props.title,
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = UDim2.new(0.5, 0, 0, art.titleY or 0),
 				Size = UDim2.fromOffset(art.titleText.width, art.titleText.height),
-				TextScaled = true,
 				TextColor3 = Theme.color("cream"),
 				ZIndex = 5,
 				Parent = root,
-			})
-			local outline = word:FindFirstChildOfClass("UIStroke")
-			if outline then
-				outline.Thickness = 5
-			end
+			}, { fit = true, align = Enum.TextXAlignment.Center, strokeThickness = 5 })
 		elseif art.title and art.titleSize then
 			local title = Theme.icon(art.title, {
 				Name = "Title",
@@ -190,16 +200,15 @@ function Window.new(props: {
 				Parent = root,
 			})
 			Theme.skin(plaque, "pill", ART_TITLE.height, props.color).image.ZIndex = 5
-			Theme.text({
+			Theme.text("title", "m", {
 				Name = "Label",
 				Text = props.title,
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = UDim2.new(0.5, 0, 0.5, -2),
 				Size = UDim2.new(1, -ART_TITLE.height, 0.6, 0),
-				TextScaled = true,
 				ZIndex = 6,
 				Parent = plaque,
-			})
+			}, { fit = true, align = Enum.TextXAlignment.Center })
 		end
 	else
 		-- the chocolate panel with the pink glaze and its drips (one 9-slice), the faint waffle on the panel under the glaze
@@ -208,16 +217,15 @@ function Window.new(props: {
 		local waffle = Theme.waffle(panel, 3, UDim.new(0, 22))
 		waffle.Position = UDim2.fromOffset(RIM, GLAZE.band * SCALE)
 		waffle.Size = UDim2.new(1, -RIM * 2, 1, -GLAZE.band * SCALE - RIM)
-		Theme.text({
+		Theme.text("title", "m", {
 			Name = "Title",
 			Text = props.title,
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.new(0.5, 0, 0, GLAZE_MIDDLE),
 			Size = UDim2.new(1, -TITLE_SIDE * 2, 0, 34),
-			TextScaled = true,
 			ZIndex = 5,
 			Parent = root,
-		})
+		}, { fit = true, align = Enum.TextXAlignment.Center })
 		for _, place in Theme.config.sprinkles.window do
 			local x = place[2]
 			Theme.sprinkle(root, place[1], UDim2.new(if x < 0 then 1 else 0, x, 0, GLAZE_MIDDLE), place[3], 5)
@@ -361,28 +369,26 @@ function Window.message(props: {
 			{ Size = UDim2.fromOffset(120, 120), LayoutOrder = 1, ZIndex = 4, Parent = window.content }
 		)
 	end
-	Theme.text({
+	Theme.text("heading", "l", {
 		Name = "Message",
 		Text = props.text,
 		Size = UDim2.new(1, 0, 0, 46),
-		TextScaled = true,
 		TextColor3 = props.color,
 		LayoutOrder = 2,
 		ZIndex = 4,
 		Parent = window.content,
-	})
+	}, { fit = true, align = Enum.TextXAlignment.Center })
 	if props.subtext then
-		local sub = Instance.new("TextLabel")
-		sub.Name = "Subtext"
-		sub.BackgroundTransparency = 1
-		sub.FontFace = Theme.fontText -- a description
-		sub.TextColor3 = Theme.color("creamDark") -- light on the chocolate panel
-		sub.TextScaled = true
-		sub.Text = props.subtext
-		sub.Size = UDim2.new(1, -20, 0, 26)
-		sub.LayoutOrder = 3
-		sub.ZIndex = 4
-		sub.Parent = window.content
+		-- a description, light on the chocolate panel
+		Theme.text("body", "l", {
+			Name = "Subtext",
+			Text = props.subtext,
+			TextColor3 = Theme.color("creamDark"),
+			Size = UDim2.new(1, -20, 0, 26),
+			LayoutOrder = 3,
+			ZIndex = 4,
+			Parent = window.content,
+		}, { fit = true, align = Enum.TextXAlignment.Center })
 	end
 	return window
 end
@@ -397,17 +403,15 @@ function Window.popup(props: {
 }): Window
 	local window =
 		Window.new({ name = props.name, title = props.title, color = props.color, width = 440, height = 260 })
-	Theme.text({
+	Theme.text("body", "xl", {
 		Name = "Message",
 		Text = props.text,
 		Size = UDim2.new(1, 0, 0, 70),
-		TextScaled = true,
 		TextWrapped = true,
 		TextColor3 = Theme.color("cream"), -- light on the chocolate panel, with the outline
-		FontFace = Theme.fontText,
 		ZIndex = 4,
 		Parent = window.content,
-	})
+	}, { fit = true, align = Enum.TextXAlignment.Center, stroke = true })
 	local row = Theme.frame({
 		Name = "Buttons",
 		AnchorPoint = Vector2.new(0.5, 1),
@@ -483,15 +487,14 @@ function Window.tabs(parent: GuiObject, names: { string }, color: Color3, onSele
 		button.Parent = frame
 		Anim.button(button)
 		skins[index] = Theme.skin(button, "square", 44, Theme.color("creamDark"))
-		labels[index] = Theme.text({
+		labels[index] = Theme.text("button", "m", {
 			Text = name,
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
 			Size = UDim2.new(1, -12, 0.55, 0),
-			TextScaled = true,
 			ZIndex = 6,
 			Parent = button,
-		})
+		}, { fit = true, align = Enum.TextXAlignment.Center })
 		buttons[index] = button
 		button.Activated:Connect(function()
 			self.select(index)

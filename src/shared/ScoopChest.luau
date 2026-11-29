@@ -267,6 +267,61 @@ function ScoopChest.sellFiltered(chest: Chest, filter: SellFilter, flavors: Flav
 	return coins, count
 end
 
+-- The scoops picked in the window's sell mode, read from the client: { [stack key] = how many }. Anything not a
+-- table, more than maxEntries entries, a key that is no short string, a count that is no whole number from 1 to
+-- maxCount: nil (the whole request is dropped).
+function ScoopChest.readPicks(
+	raw: any,
+	maxEntries: number,
+	maxKeyLength: number,
+	maxCount: number
+): { [string]: number }?
+	if type(raw) ~= "table" then
+		return nil
+	end
+	local picks: { [string]: number } = {}
+	local entries = 0
+	for key, count in raw do
+		entries += 1
+		if entries > maxEntries then
+			return nil
+		end
+		if type(key) ~= "string" or #key == 0 or #key > maxKeyLength then
+			return nil
+		end
+		if type(count) ~= "number" or count ~= count or count < 1 or count > maxCount or count ~= math.floor(count) then
+			return nil
+		end
+		picks[key] = count
+	end
+	return if entries > 0 then picks else nil
+end
+
+-- Sells the picked scoops (ScoopChest.readPicks): every stack as many as picked, at most as many as it holds. An
+-- equipped stack is locked (the window does not let it be picked) and stays whole; unknown keys are skipped. Returns
+-- the coins and how many scoops went.
+function ScoopChest.sellPicked(
+	chest: Chest,
+	picks: { [string]: number },
+	flavors: Flavors,
+	config: Config
+): (number, number)
+	local coins, count = 0, 0
+	for key, wanted in picks do
+		local item = ScoopChest.find(chest, key)
+		if not item or table.find(chest.equipped, key) then
+			continue
+		end
+		local amount = math.min(wanted, item.count)
+		local got = ScoopChest.sell(chest, key, amount, flavors, config)
+		if got then
+			coins += got
+			count += amount
+		end
+	end
+	return coins, count
+end
+
 -- Equips the stack `key` into the next free slot. Returns true, or false and why ("unknown", "equipped", "full").
 function ScoopChest.equip(chest: Chest, key: string, config: Config): (boolean, string?)
 	if not ScoopChest.find(chest, key) then
@@ -436,6 +491,24 @@ function ScoopChest.luckyFlavor(
 		end
 	end
 	return nil
+end
+
+-- The stored scoops a filter of the window's list shows (Config/Chest.filters), in their order. `items` are the
+-- window's rows (each with `rarity` and `mutation`, "" for none); `filter` one entry of the list, or nil for all.
+function ScoopChest.filterItems(items: { any }, filter: { id: string, kind: string }?): { any }
+	if not filter or filter.kind == "all" then
+		return items
+	end
+	local shown = {}
+	for _, item in items do
+		local keep = if filter.kind == "shiny"
+			then item.mutation ~= nil and item.mutation ~= ""
+			else item.rarity == filter.id
+		if keep then
+			table.insert(shown, item)
+		end
+	end
+	return shown
 end
 
 return ScoopChest

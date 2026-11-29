@@ -6,8 +6,8 @@
 --             open it.
 --   Storing   at a serve TowerService asks `serve`: the rare scoops (and every one with a mutation) go into the save's
 --             chest while there is room, the rest is sold.
---   Window    ChestAction (sync, equip, unequip, sell), checked and rate-limited; every change answers with
---             ChestChanged (the whole chest as the window shows it).
+--   Window    ChestAction (sync, equip, unequip, sell, sellPicked, sellMany, autoSell), checked and rate-limited;
+--             every change answers with ChestChanged (the whole chest as the window shows it).
 --   Passives  the bonuses of the equipped scoops, summed and capped (ScoopChest.bonuses), published as the attributes
 --             Passive<Kind> (PassiveCoins, PassiveLuck, PassiveTower); TowerService reads coins and tower through
 --             `bonus`, the luck goes to LuckService as the source "chest".
@@ -33,9 +33,11 @@ local ATTRIBUTES: { [string]: string } = {}
 for kind in ChestConfig.passives.kinds do
 	ATTRIBUTES[kind] = "Passive" .. string.upper(string.sub(kind, 1, 1)) .. string.sub(kind, 2)
 end
-local ACTIONS = { sync = true, equip = true, unequip = true, sell = true, sellMany = true, autoSell = true }
+local ACTIONS =
+	{ sync = true, equip = true, unequip = true, sell = true, sellMany = true, sellPicked = true, autoSell = true }
 local MAX_KEY_LENGTH = 80
 local MAX_SELL = 1000
+local MAX_PICKS = 300 -- stacks in one sellPicked (the chest holds far fewer)
 
 local registry
 local lastActionAt: { [Player]: number } = {}
@@ -53,18 +55,27 @@ local function slotsOf(player: Player): number
 	return if data then SaveData.equipSlots(data, UpgradesConfig) else ChestConfig.equipSlots
 end
 
--- Config/Chest with the player's own number of slots (one copy per slot count).
-local slotConfigs: { [number]: any } = {}
+-- How many scoops the player's chest holds: Config/Chest.capacity at the start, more with the Storage upgrade
+-- (Config/Upgrades tracks.storage, SaveData.chestCapacity).
+local function capacityOf(player: Player): number
+	local data = registry.DataService.data(player)
+	return if data then SaveData.chestCapacity(data, UpgradesConfig) else ChestConfig.capacity
+end
+
+-- Config/Chest with the player's own number of slots and room (one copy per pair).
+local playerConfigs: { [string]: any } = {}
 local function configFor(player: Player): any
-	local slots = slotsOf(player)
-	if slots == ChestConfig.equipSlots then
+	local slots, capacity = slotsOf(player), capacityOf(player)
+	if slots == ChestConfig.equipSlots and capacity == ChestConfig.capacity then
 		return ChestConfig
 	end
-	local config = slotConfigs[slots]
+	local key = `{slots}/{capacity}`
+	local config = playerConfigs[key]
 	if not config then
 		config = table.clone(ChestConfig)
 		config.equipSlots = slots
-		slotConfigs[slots] = config
+		config.capacity = capacity
+		playerConfigs[key] = config
 	end
 	return config
 end
@@ -115,7 +126,7 @@ function ChestService.snapshot(player: Player): { [string]: any }?
 		items = items,
 		equipped = table.clone(chest.equipped),
 		used = ScoopChest.used(chest),
-		capacity = ChestConfig.capacity,
+		capacity = capacityOf(player),
 		slots = slotsOf(player),
 		bonuses = ScoopChest.bonuses(chest, Flavors.byId, configFor(player)),
 		minRarity = ChestConfig.minRarity,
@@ -133,6 +144,12 @@ local function publishBonuses(player: Player)
 	bonuses[player] = totals
 	for kind, attribute in ATTRIBUTES do
 		player:SetAttribute(attribute, totals[kind] or 0)
+	end
+	-- what is equipped, for everybody's chest on the plot (the scoops in its cups, ChestController): the stack keys
+	-- in slot order ("tiramisu|", "honey|golden"), comma-separated
+	local plot = registry.PlotService.ownedPlot(player)
+	if plot then
+		plot:SetAttribute("ChestEquipped", if chest then table.concat(chest.equipped, ",") else "")
 	end
 end
 
@@ -225,6 +242,26 @@ local function onAction(player: Player, action: any, key: any, amount: any)
 		send(player, { kind = "sold", coins = coins, count = count })
 		return
 	end
+	if action == "sellPicked" then
+		-- the window's sell mode: { [stack key] = count } (ScoopChest.readPicks); equipped stacks stay
+		local picks = ScoopChest.readPicks(key, MAX_PICKS, MAX_KEY_LENGTH, MAX_SELL)
+		if not picks then
+			return
+		end
+		if not nearOwnChest(player, ChestConfig.actionRadius) then
+			send(player, { kind = "refused", reason = "far" })
+			return
+		end
+		local coins, count = ScoopChest.sellPicked(chest, picks, Flavors.byId, ChestConfig)
+		if count <= 0 then
+			send(player, { kind = "refused", reason = "nothing" })
+			return
+		end
+		registry.TowerService.addCoins(player, coins)
+		publishBonuses(player)
+		send(player, { kind = "sold", coins = coins, count = count })
+		return
+	end
 	if type(key) ~= "string" or #key == 0 or #key > MAX_KEY_LENGTH then
 		return
 	end
@@ -298,7 +335,7 @@ function ChestService.serve(
 		mutations,
 		Flavors.byId,
 		Flavors.rarities,
-		ChestConfig,
+		configFor(player),
 		seen,
 		autoSellOf(player)
 	)
@@ -314,7 +351,7 @@ function ChestService.serve(
 	return result
 end
 
--- The player's slots changed (Equip Slots bought or reset): bonuses and the window again.
+-- The player's slots or room changed (Equip Slots or Storage bought or reset): bonuses and the window again.
 function ChestService.refresh(player: Player)
 	publishBonuses(player)
 	send(player, nil)
@@ -348,6 +385,7 @@ function ChestService.Start()
 		local plot = registry.PlotService.ownedPlot(player)
 		if plot then
 			plot:SetAttribute("ChestOpen", false)
+			plot:SetAttribute("ChestEquipped", "")
 		end
 	end)
 	Remotes.ChestAction.OnServerEvent:Connect(onAction)
