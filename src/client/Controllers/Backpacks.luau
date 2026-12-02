@@ -10,7 +10,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = Shared:WaitForChild("Config")
-local TowerShape = require(Shared:WaitForChild("TowerShape"))
+local TowerStack = require(Shared:WaitForChild("TowerStack"))
 local Look = require(Config:WaitForChild("Backpack"))
 local Palette = require(Config:WaitForChild("Palette"))
 
@@ -344,12 +344,13 @@ local function untrack(player: Player)
 	end
 end
 
--- Where the bottom scoop of a character's tower sits this frame: on the waffle's axis, as high above the chocolate
--- rim's top face as TowerShape.seatInCone says, so it rests in the waffle without cutting through the rim or the
--- wall below it from any side, the cone being tilted. Nil while the backpack is not shown on that character (no
--- torso, dead, knocked down). Call it after the movement pose (RenderPriority.Character + 2) so it matches the drawn
--- waffle.
-function Backpacks.seat(character: Model, scoopRadius: number): Vector3?
+-- Where the centre of the bottom scoop of a character's tower sits this frame: on the waffle's axis, sunk into the
+-- opening as TowerStack.seatInCone says (the rim hugs it, its lower half is in the waffle, it never pokes through the
+-- wall, the cone being tilted). shape and scale: the bottom scoop's (TowerStack). Nil while the backpack is not
+-- shown on that character (no torso, dead, knocked down). Also the waffle's turn (its +Y along the axis), to
+-- draw the bottom scoop along it. Call it after the movement pose
+-- (RenderPriority.Character + 2) so it matches the drawn waffle.
+function Backpacks.seat(character: Model, shape: TowerStack.Shape, scale: number, step: number): (Vector3?, CFrame?)
 	local torso = torsoOf(character)
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	if not torso or not humanoid or humanoid.Health <= 0 or lying(Players:GetPlayerFromCharacter(character), torso) then
@@ -359,17 +360,18 @@ function Backpacks.seat(character: Model, scoopRadius: number): Vector3?
 	local length = Look.coneLength * s
 	-- the rim's top face, as place() draws it
 	local rimTop = cone * CFrame.new(0, length / 2 + RIM_LIFT * s, 0)
-	-- the widest waffle segment right below the rim, as resize() sizes it
-	local topDiameter = Look.coneTopDiameter + (Look.coneTipDiameter - Look.coneTopDiameter) * 0.5 / Look.coneSegments
-	local seat = TowerShape.seatInCone(scoopRadius, {
-		rimRadius = RIM_RADIUS * s,
+	-- the waffle's wall right below the rim, tapering straight to the tip like the mesh (measured 02.12.2026: 0.95 at
+	-- the top, 0.36 narrower per stud down, as coneTopDiameter, coneTipDiameter and coneLength say)
+	local taper = (Look.coneTopDiameter - Look.coneTipDiameter) / 2 / Look.coneLength
+	local topRadius = Look.coneTopDiameter / 2 - taper * Look.rimHeight
+	local seat = TowerStack.seatInCone(shape, scale, step, {
 		rimHeight = Look.rimHeight * s,
-		topRadius = topDiameter / 2 * s,
+		topRadius = topRadius * s,
 		tipRadius = Look.coneTipDiameter / 2 * s,
 		length = length - Look.rimHeight * s,
 		margin = Look.scoopMargin * s,
-	})
-	return (rimTop * CFrame.new(0, seat, 0)).Position
+	}, Look.seatLift * s)
+	return (rimTop * CFrame.new(0, seat, 0)).Position, cone.Rotation
 end
 
 function Backpacks.Start()

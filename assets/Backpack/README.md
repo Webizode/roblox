@@ -19,3 +19,7 @@ Solange `ReplicatedStorage.BackpackKit` fehlt, zeichnet der Client die alte Waff
 6. Playtest: Die Waffel auf dem Rücken hat Gitter, Schoko-Rand und Glasur in der Farbe des eigenen Plots.
 
 Ändert sich das Mesh in Blender, `build_backpack.py` erneut laufen lassen, die ausgegebenen Werte in `Config/Backpack.meshes` übernehmen und Schritte 2 bis 5 wiederholen.
+
+## Hochgeladen (03.12.2026)
+
+Seit dem Stapel-Fix ist die Waffel im Place: `Backpack_Waffle.fbx` per Open Cloud als Model hochgeladen (Asset 84469940027292), mit `InsertService:LoadAsset` geladen und mit `studio_backpack_templates.luau` zu `ReplicatedStorage.BackpackKit` gemacht. Open Cloud liest die FBX in Zentimetern: Die Meshes kamen 100-fach zu groß an und wurden vorher auf 1:1 gesetzt. Für das Spiel ist das egal, der Client setzt die Größen aus `Config/Backpack.meshes`.

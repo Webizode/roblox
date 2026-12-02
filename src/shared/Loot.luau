@@ -82,13 +82,14 @@ function Loot.spill(
 	seed: number,
 	config: Config,
 	towerTuning: any,
-	TowerShape: any
+	TowerShape: any,
+	stack: any? -- the tower's real stack (TowerStack), so each starts where it was drawn
 ): { Path }
 	local count = #flavorIds
 	local tilt = math.sqrt(tiltX * tiltX + tiltZ * tiltZ)
 	local paths = {}
 	for index = count, keep + 1, -1 do
-		local sx, sy, sz = TowerShape.offset(index, count, tiltX, tiltZ, towerTuning)
+		local sx, sy, sz = TowerShape.offset(index, count, tiltX, tiltZ, towerTuning, stack)
 		local heading = if tilt > 1e-3 then math.atan2(tiltZ, tiltX) else unit(seed, index, 1) * 2 * math.pi
 		heading += (unit(seed, index, 2) * 2 - 1) * config.rollSpread
 		local roll = config.rollMin + (config.rollMax - config.rollMin) * unit(seed, index, 3)

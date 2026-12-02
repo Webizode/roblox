@@ -10,7 +10,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = Shared:WaitForChild("Config")
 local TowerShape = require(Shared:WaitForChild("TowerShape"))
+local TowerStack = require(Shared:WaitForChild("TowerStack"))
+local ScoopShapes = require(Config:WaitForChild("ScoopShapes"))
 local ScoopFlight = require(Shared:WaitForChild("ScoopFlight"))
+local Flavors = require(Config:WaitForChild("Flavors"))
 local Palette = require(Config:WaitForChild("Palette"))
 local Tuning = require(Config:WaitForChild("Tower"))
 local Look = require(Config:WaitForChild("TowerScoops"))
@@ -58,6 +61,35 @@ TowerVisual.makePart = makePart
 
 TowerVisual.applyFlavor = ScoopModel.applyFlavor
 
+-- the size ScoopFlight.stackPose gives the scoop at a place (every place its own, a little different)
+local function poseScale(index: number): number
+	local _, _, _, size = ScoopFlight.stackPose(index, Look)
+	return size
+end
+
+-- the model a flavor is drawn with (a flavor without its own borrows one, Config/Flavors `model`): its shape counts
+local function modelsOf(flavors: { string }): { string }
+	local models = table.create(#flavors)
+	for index, id in flavors do
+		local flavor = Flavors.byId[id]
+		models[index] = if flavor and flavor.model then flavor.model else id
+	end
+	return models
+end
+
+-- The real stack of a tower of these flavors (TowerStack: heights from the scoops' shapes, sizes per place).
+function TowerVisual.stackOf(flavors: { string }): TowerStack.Stack
+	return TowerStack.build(modelsOf(flavors), Tuning :: any, ScoopShapes :: any, poseScale)
+end
+
+-- The shape and size of the bottom scoop of a tower of these flavors (the free slot's for an empty one), for its
+-- seat in the waffle (Backpacks.seat), and the shapes' sampling step.
+function TowerVisual.bottomOf(flavors: { string }): (TowerStack.Shape, number, number)
+	local id = modelsOf(flavors)[1] or Tuning.stack.slotFlavor
+	local scale = poseScale(1) * Tuning.stack.bottomScale
+	return TowerStack.shape(id, ScoopShapes :: any, Tuning :: any), scale, ScoopShapes.step
+end
+
 -- alwaysNear: draw every scoop with its close model (LOD0) at any distance: the local player's own tower (user
 -- 28.11.2026: from the player's view the own tower always shows LOD0; tall towers reached the far model at the top).
 function TowerVisual.new(name: string, alwaysNear: boolean?)
@@ -91,6 +123,7 @@ function TowerVisual.new(name: string, alwaysNear: boolean?)
 		highlight = highlight,
 		scoops = {} :: { ScoopModel.ScoopModel },
 		flavors = {} :: { string },
+		stack = TowerStack.build({}, Tuning :: any, ScoopShapes :: any, poseScale), -- TowerVisual.stackOf(flavors)
 		landedAt = {} :: { [number]: number }, -- os.clock a scoop landed on top, while it plops
 		base = Vector3.zero,
 		tiltX = 0,
@@ -99,6 +132,7 @@ function TowerVisual.new(name: string, alwaysNear: boolean?)
 		yawSpeed = 0,
 		turnAt = nil :: number?, -- os.clock of the last update; nil until the first
 		alwaysNear = alwaysNear == true,
+		seatRotation = nil :: CFrame?, -- the waffle's turn for the bottom scoop (setSeatRotation)
 	}, TowerVisual)
 end
 
@@ -125,6 +159,7 @@ function TowerVisual:setFlavors(ids: { string })
 		self.flavors[index] = nil
 		self.landedAt[index] = nil
 	end
+	self.stack = TowerVisual.stackOf(self.flavors)
 end
 
 -- baseCFrame: where the tower stands and, by its look vector, the way its carrier faces; the stack turns after that
@@ -154,7 +189,7 @@ function TowerVisual:update(baseCFrame: CFrame, tiltX: number, tiltZ: number)
 	table.insert(parts, self.cone)
 	table.insert(cframes, CFrame.new(base + Vector3.new(0, Tuning.coneHeight / 2, 0)) * turn * CONE_ROTATION)
 	for index, scoop in self.scoops do
-		local ox, oy, oz = TowerShape.offset(index, count, tiltX, tiltZ, Tuning)
+		local ox, oy, oz = TowerShape.offset(index, count, tiltX, tiltZ, Tuning, self.stack)
 		local drop, squashY, widen = 0, 1, 1
 		local landed = self.landedAt[index]
 		if landed then
@@ -163,18 +198,16 @@ function TowerVisual:update(baseCFrame: CFrame, tiltX: number, tiltZ: number)
 				self.landedAt[index] = nil
 			end
 		end
-		local yaw, poseX, poseZ, size = ScoopFlight.stackPose(index, Look)
+		local yaw, poseX, poseZ = ScoopFlight.stackPose(index, Look)
+		local size = self.stack.scales[index] or 1
 		scoop:setScale(Vector3.new(widen * size, squashY * size, widen * size))
 		table.insert(parts, scoop:updateLod(distance))
-		table.insert(
-			cframes,
-			scoop:at(
-				CFrame.new(base.X + ox, base.Y + oy + drop, base.Z + oz)
-					* turn
-					* CFrame.Angles(poseX, 0, poseZ)
-					* CFrame.Angles(0, yaw, 0)
-			)
-		)
+		local at = CFrame.new(base.X + ox, base.Y + oy + drop, base.Z + oz)
+		-- the bottom scoop sits in the waffle along its axis (the waffle leans back), the rest stack upright
+		local lean = if index == 1 and self.seatRotation
+			then self.seatRotation
+			else turn * CFrame.Angles(poseX, 0, poseZ)
+		table.insert(cframes, scoop:at(at * lean * CFrame.Angles(0, yaw, 0)))
 	end
 	workspace:BulkMoveTo(parts, cframes, Enum.BulkMoveMode.FireCFrameChanged)
 end
@@ -186,8 +219,18 @@ function TowerVisual:replop(index: number)
 	end
 end
 
+-- The turn of the waffle the bottom scoop sits in (Backpacks.seat), or nil to draw it upright like the rest.
+function TowerVisual:setSeatRotation(rotation: CFrame?)
+	self.seatRotation = rotation
+end
+
+-- The tower's base for a bottom scoop whose centre is at `seat` (Backpacks.seat): its centre sits centres[1] above it.
+function TowerVisual:baseFromSeat(seat: Vector3): Vector3
+	return seat - Vector3.new(0, self.stack.centres[1], 0)
+end
+
 function TowerVisual:topPosition(): Vector3
-	local ox, oy, oz = TowerShape.top(#self.scoops, self.tiltX, self.tiltZ, Tuning)
+	local ox, oy, oz = TowerShape.top(#self.scoops, self.tiltX, self.tiltZ, Tuning, self.stack)
 	return self.base + Vector3.new(ox, oy, oz)
 end
 
@@ -226,6 +269,7 @@ function TowerVisual:spill(keep: number)
 			scoop:destroy()
 		end)
 	end
+	self.stack = TowerVisual.stackOf(self.flavors)
 end
 
 function TowerVisual:clearSpill()

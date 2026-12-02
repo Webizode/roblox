@@ -31,6 +31,7 @@ export type Tower = {
 	count: number,
 	speed: number, -- horizontal root speed, already capped by the caller
 	radiusScale: number?, -- times catchRadius: the Scoop Chest's catch passive (1.05 = +5 %); 1 when nil
+	stack: { centres: { number }, surface: number }?, -- the real stack (TowerStack), else scoopSpacing apart
 }
 
 export type Rules = {
@@ -114,7 +115,7 @@ function CatchRules.check(
 	alpha = math.clamp(alpha, windowStart, rules.catchWindowEnd)
 
 	local tiltX, tiltZ = clampTilt(claim.tiltX, claim.tiltZ, towerTuning.tipAngle)
-	local offsets = TowerShape.column(tower.count, tiltX, tiltZ, towerTuning)
+	local offsets = TowerShape.column(tower.count, tiltX, tiltZ, towerTuning, tower.stack)
 	local points = table.create(#offsets)
 	for index = 1, #offsets, 3 do
 		points[index] = tower.baseX + offsets[index]

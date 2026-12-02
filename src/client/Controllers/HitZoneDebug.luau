@@ -12,8 +12,8 @@ local RunService = game:GetService("RunService")
 
 local Config = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")
 local CombatConfig = require(Config:WaitForChild("Combat"))
-local TowerConfig = require(Config:WaitForChild("Tower"))
 local Features = require(Config:WaitForChild("Features"))
+local TowerVisual = require(script.Parent.Parent:WaitForChild("TowerVisual"))
 
 local HitZoneDebug = {}
 
@@ -76,12 +76,12 @@ local function drop(player: Player)
 	end
 end
 
-local function scoopsOf(character: Model): number
+local function flavorsOf(character: Model): { string }
 	local flavors = character:GetAttribute("TowerFlavors")
 	if type(flavors) ~= "string" or flavors == "" then
-		return 0
+		return {}
 	end
-	return #string.split(flavors, ",")
+	return string.split(flavors, ",")
 end
 
 local function enabled(): boolean
@@ -121,7 +121,8 @@ local function step()
 		local headSize = 2 * CombatConfig.headRadius * CombatConfig.headZoneScale
 		z.head.Size = Vector3.new(headSize, headSize, headSize)
 		z.head.CFrame = CFrame.new(head.Position)
-		local scoops = scoopsOf(character)
+		local flavors = flavorsOf(character)
+		local scoops = #flavors
 		local showTower = scoops > 0
 		for _, part in { z.tower, z.towerTop, z.towerBottom } do
 			part.Transparency = if showTower then 0.3 else 1
@@ -131,7 +132,8 @@ local function step()
 			local flat = Vector3.new(look.X, 0, look.Z)
 			local back = if flat.Magnitude > 1e-3 then -flat.Unit else Vector3.zero
 			local bottom = p + back * CombatConfig.towerBack + Vector3.new(0, CombatConfig.towerUp, 0)
-			local height = (scoops - 1) * TowerConfig.scoopSpacing
+			local centres = TowerVisual.stackOf(flavors).centres -- as CombatService reckons it
+			local height = centres[scoops] - centres[1]
 			local d = 2 * CombatConfig.towerRadius
 			z.towerBottom.Size = Vector3.new(d, d, d)
 			z.towerBottom.CFrame = CFrame.new(bottom)

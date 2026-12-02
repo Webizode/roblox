@@ -33,6 +33,7 @@ local MapConfig = require(Config:WaitForChild("Map"))
 
 local client = script.Parent.Parent
 local TowerVisual = require(client:WaitForChild("TowerVisual"))
+local ScoopModel = require(client:WaitForChild("ScoopModel"))
 local TowerNameTag = require(client:WaitForChild("TowerNameTag"))
 local RobloxControls = require(client:WaitForChild("RobloxControls"))
 local Sfx = require(client:WaitForChild("Sfx"))
@@ -70,6 +71,8 @@ local player = Players.LocalPlayer
 local registry
 local state = TowerModel.newState(player.UserId % 100000)
 local scoops: { string } = {}
+-- the real stack of `scoops` (TowerStack), for the catch column; the server builds the same from its scoops
+local catchStack = TowerVisual.stackOf({})
 local params = TowerModel.params(scoops, Flavors.byId, Tuning, 1)
 local visual
 -- the name over the scoop just caught (TowerNameTag) and the place it is for; luck taking that catch over hides it
@@ -149,10 +152,14 @@ end
 -- offset from the root.
 local function towerBase(root: BasePart): Vector3
 	local character = root.Parent :: Model?
-	local seat = character and registry.Backpacks.seat(character, TowerVisual.SCOOP_SIZE / 2)
+	local shape, scale, step = TowerVisual.bottomOf(scoops)
+	local seat, rotation = nil, nil
+	if character then
+		seat, rotation = registry.Backpacks.seat(character, shape, scale, step)
+	end
+	visual:setSeatRotation(rotation)
 	if seat then
-		local _, bottom = TowerShape.offset(1, 1, 0, 0, Tuning)
-		return seat - Vector3.new(0, bottom, 0)
+		return visual:baseFromSeat(seat)
 	end
 	return (root.CFrame * CFrame.new(0, Tuning.holdUp, -Tuning.holdForward)).Position
 end
@@ -201,6 +208,7 @@ end
 local function onTowerChanged(newScoops: { string }, reason: string)
 	local previous = #scoops
 	scoops = newScoops
+	catchStack = TowerVisual.stackOf(scoops)
 	params = towerParams()
 
 	local added = (reason == "catch" or reason == "pickup") and #scoops > previous
@@ -762,6 +770,7 @@ function TowerController.Init(reg)
 end
 
 function TowerController.Start()
+	ScoopModel.preload()
 	Remotes.TowerChanged.OnClientEvent:Connect(onTowerChanged)
 	-- a bought (or reset) Big Cone or Stability changes the physics of the tower on the back at once
 	for _, id in { "cone", "stability" } do
@@ -846,7 +855,7 @@ function TowerController.catchColumn(): ({ number }?, number, number)
 		return nil, 0, 0
 	end
 	local base = catchBase(root)
-	local offsets = TowerShape.column(#scoops, state.x, state.z, Tuning)
+	local offsets = TowerShape.column(#scoops, state.x, state.z, Tuning, catchStack)
 	local points = table.create(#offsets)
 	for index = 1, #offsets, 3 do
 		points[index] = base.X + offsets[index]

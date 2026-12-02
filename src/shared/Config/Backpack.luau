@@ -19,9 +19,12 @@ return {
 	coneBack = 0.05, -- gap between the back and the rim, the cone's closest point
 	-- the opening leans away from the back; about the cone's half angle, so its near side runs along the back
 	coneTilt = math.rad(20),
-	-- the bottom scoop of the tower sits on the cone's axis, just high enough that this much of the chocolate rim
-	-- (and of the waffle below it) stays visible all round it instead of the scoop cutting through them
-	scoopMargin = 0.08,
+	-- The bottom scoop of the tower sits in the opening on the cone's axis (TowerStack.seatInCone), its centre seatLift
+	-- studs (scaled with the waffle) above the rim's top face: sunk in so the round rim hugs it about at its widest and
+	-- its lower half is in the waffle, like real ice cream (user 02.12.2026; before it sat on top of the rim, "wie ein
+	-- Burger auf einem Teller"). Never so low that it pokes through the tapering wall: scoopMargin studs stay between.
+	seatLift = 0,
+	scoopMargin = 0.05,
 
 	-- The waffle from Blender (since the kill test of 13.11.2026, assets/Backpack): four meshes in ReplicatedStorage.<kit>
 	-- (assets/Backpack/studio_backpack_templates.luau makes them from Studio's import). Size and centre per mesh at scale 1

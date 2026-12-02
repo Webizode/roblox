@@ -16,12 +16,16 @@ local Combat = require(Shared:WaitForChild("Combat"))
 local Recipes = require(Shared:WaitForChild("Recipes"))
 local SaveData = require(Shared:WaitForChild("SaveData"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
+local TowerStack = require(Shared:WaitForChild("TowerStack"))
+local ScoopFlight = require(Shared:WaitForChild("ScoopFlight"))
 local Flavors = require(Config:WaitForChild("Flavors"))
 local UpgradesConfig = require(Config:WaitForChild("Upgrades"))
 local EconomyConfig = require(Config:WaitForChild("Economy"))
 local ChestConfig = require(Config:WaitForChild("Chest"))
 local RecipeConfig = require(Config:WaitForChild("Recipes"))
 local TowerTuning = require(Config:WaitForChild("Tower"))
+local ScoopShapes = require(Config:WaitForChild("ScoopShapes"))
+local ScoopLook = require(Config:WaitForChild("TowerScoops"))
 local CombatConfig = require(Config:WaitForChild("Combat"))
 local MapConfig = require(Config:WaitForChild("Map"))
 local Features = require(Config:WaitForChild("Features"))
@@ -734,6 +738,30 @@ end
 function TowerService.count(player: Player): number
 	local state = states[player]
 	return state and #state.scoops or 0
+end
+
+-- the size ScoopFlight.stackPose gives the scoop at a place; the clients draw every place with the same
+local function poseScale(index: number): number
+	local _, _, _, size = ScoopFlight.stackPose(index, ScoopLook)
+	return size
+end
+
+-- The real stack (TowerStack) of a tower of these flavors, bottom first: how high each scoop sits, as the clients draw
+-- it (TowerVisual.stackOf). For the catch column, spilled scoops and the hit zone.
+function TowerService.stackOf(flavorIds: { string }): TowerStack.Stack
+	local models = table.create(#flavorIds)
+	for index, id in flavorIds do
+		-- a flavor without its own model borrows one (Config/Flavors `model`): its shape counts
+		local flavor = Flavors.byId[id]
+		models[index] = if flavor and flavor.model then flavor.model else id
+	end
+	return TowerStack.build(models, TowerTuning :: any, ScoopShapes :: any, poseScale)
+end
+
+-- A player's tower stack (an empty one without a state).
+function TowerService.stack(player: Player): TowerStack.Stack
+	local state = states[player]
+	return TowerService.stackOf(if state then state.scoops else {})
 end
 
 -- Adds a caught scoop, or with reason "pickup" one picked up from the ground (the client starts its grace then).

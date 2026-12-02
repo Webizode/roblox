@@ -5,10 +5,23 @@ return {
 	stepRate = 60, -- fixed simulation steps per second
 
 	-- shape
-	scoopSpacing = 1.5, -- studs between scoop centres
+	-- studs between scoop centres for a tower whose flavors are not known (TowerShape without a stack); a known tower
+	-- stacks by the scoops' real shapes (`stack` below, TowerStack). Its bottom scoop's centre stays at coneHeight +
+	-- scoopSpacing / 2 above the base either way.
+	scoopSpacing = 1.5,
 	coneHeight = 1.6,
+	-- Stacking by the real shapes (TowerStack, Config/ScoopShapes; stacking bug of 02.12.2026: with 1.5 for all, tall
+	-- scoops like mint sank 0.2 to 0.45 into the next, the flat bottoms hid in the dome below). Each scoop rests where
+	-- its underside touches the top of the one below (about 1.65 apart on average, 1.28 to 1.97), pressed in by
+	-- `press`. The bottom scoop is bottomScale bigger, so it fills the waffle's opening and the rim hugs it.
+	stack = {
+		press = 0.04,
+		bottomScale = 1.05,
+		slotFlavor = "vanilla", -- the free slot on top reckons with a scoop of this shape
+		ballRadius = 1.05, -- a flavor without its model is the plain ball (ScoopModel.SIZE / 2)
+	},
 	-- The visible tower stands in the waffle backpack: its bottom scoop rests in the opening, computed every frame from
-	-- the same frame the waffle is drawn with (Backpacks.seat, TowerShape.seatInCone). Only while no waffle shows
+	-- the same frame the waffle is drawn with (Backpacks.seat, TowerStack.seatInCone). Only while no waffle shows
 	-- (knocked down) does it stand at this fixed offset from the HumanoidRootPart; negative holdForward is behind.
 	holdUp = -0.1,
 	holdForward = -1.75,

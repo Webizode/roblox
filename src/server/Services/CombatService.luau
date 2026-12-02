@@ -21,7 +21,6 @@ local Config = require(Shared:WaitForChild("Config"):WaitForChild("Combat"))
 local LootConfig = require(Shared:WaitForChild("Config"):WaitForChild("Loot"))
 local Features = require(Shared:WaitForChild("Config"):WaitForChild("Features"))
 local MapConfig = require(Shared:WaitForChild("Config"):WaitForChild("Map"))
-local TowerConfig = require(Shared:WaitForChild("Config"):WaitForChild("Tower"))
 
 local CombatService = {}
 
@@ -452,6 +451,12 @@ local function publishKnock(player: Player, knock: HitPoints.State)
 	player:SetAttribute("KnockProtectedUntil", math.max(0, knock.protectedUntil))
 end
 
+-- How far the top scoop's centre is above the bottom one's: the real stack (TowerStack), as the clients draw it.
+local function towerHeight(player: Player, scoops: number): number
+	local centres = registry.TowerService.stack(player).centres
+	return (centres[scoops] or centres[1]) - centres[1]
+end
+
 -- The head zone and the tower column of a player, for Combat.isHeadshot: the Head part's centre and radius, and an
 -- upright column on the back as high as their tower (nil without scoops).
 local function headAndTower(player: Player, root: BasePart): (Combat.Head?, Combat.TowerColumn?)
@@ -473,7 +478,7 @@ local function headAndTower(player: Player, root: BasePart): (Combat.Head?, Comb
 			x = bottom.X,
 			y = bottom.Y,
 			z = bottom.Z,
-			height = (scoops - 1) * TowerConfig.scoopSpacing,
+			height = towerHeight(player, scoops),
 			radius = Config.towerRadius,
 		}
 end

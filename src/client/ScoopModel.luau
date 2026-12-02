@@ -159,6 +159,23 @@ function ScoopModel:updateLod(distance: number): BasePart
 	return self.part
 end
 
+-- Loads every tower scoop's meshes and maps (both LODs, their SurfaceAppearance) in the background, once. Without it a
+-- scoop showed grey for seconds the first time its flavor appeared (stacking bug 02.12.2026: 52 flavors seen at once
+-- were grey for about 5 s, the testers' "wrong textures"). PreloadAsync needs the instances, not bare ids.
+local preloaded = false
+function ScoopModel.preload()
+	if preloaded then
+		return
+	end
+	preloaded = true
+	task.spawn(function()
+		local root = ReplicatedStorage:WaitForChild(Look.folder, 30)
+		if root then
+			game:GetService("ContentProvider"):PreloadAsync(root:GetDescendants())
+		end
+	end)
+end
+
 -- Scales the model (1 = as built: 2.1 studs across, the size a tower scoop has); x and z sideways, y up.
 function ScoopModel:setScale(scale: Vector3)
 	if scale == self.scale then

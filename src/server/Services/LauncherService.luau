@@ -306,6 +306,7 @@ local function onCatchClaim(player: Player, id: any, claimTime: any, tiltX: any,
 		baseY = base.Y,
 		baseZ = base.Z,
 		count = registry.TowerService.count(player),
+		stack = registry.TowerService.stack(player),
 		speed = CatchRules.cappedSpeed(velocity.X, velocity.Z, if humanoid then humanoid.WalkSpeed else 0),
 	}
 	local serverNow = workspace:GetServerTimeNow()

@@ -291,7 +291,8 @@ function LootService.spill(
 		tiltX, tiltZ = tiltX / tilt * TowerTuning.tipAngle, tiltZ / tilt * TowerTuning.tipAngle
 	end
 	nextId += 1
-	local paths = Loot.spill(flavorIds, keep, tiltX, tiltZ, nextId, LootConfig, TowerTuning, TowerShape)
+	local stack = registry.TowerService.stackOf(flavorIds)
+	local paths = Loot.spill(flavorIds, keep, tiltX, tiltZ, nextId, LootConfig, TowerTuning, TowerShape, stack)
 	local kept = makeRoom(#paths)
 
 	local time = now()

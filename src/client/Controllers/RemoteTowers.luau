@@ -8,7 +8,6 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local Tuning = require(Shared:WaitForChild("Config"):WaitForChild("Tower"))
-local TowerShape = require(Shared:WaitForChild("TowerShape"))
 
 local client = script.Parent.Parent
 local TowerVisual = require(client:WaitForChild("TowerVisual"))
@@ -96,11 +95,12 @@ local function onRenderStep(dt: number)
 			remote.tiltX += (remote.targetX - remote.tiltX) * alpha
 			remote.tiltZ += (remote.targetZ - remote.tiltZ) * alpha
 			-- standing in the waffle on their back, like the own tower (TowerController.towerBase)
-			local seat = registry.Backpacks.seat(character :: Model, TowerVisual.SCOOP_SIZE / 2)
+			local shape, scale, step = TowerVisual.bottomOf(remote.visual.flavors)
+			local seat, rotation = registry.Backpacks.seat(character :: Model, shape, scale, step)
+			remote.visual:setSeatRotation(rotation)
 			local base = root.CFrame * CFrame.new(0, Tuning.holdUp, -Tuning.holdForward)
 			if seat then
-				local _, bottom = TowerShape.offset(1, 1, 0, 0, Tuning)
-				base = CFrame.new(seat - Vector3.new(0, bottom, 0)) * root.CFrame.Rotation -- turns with them
+				base = CFrame.new(remote.visual:baseFromSeat(seat)) * root.CFrame.Rotation -- turns with them
 			end
 			remote.visual:update(base, remote.tiltX, remote.tiltZ)
 		end

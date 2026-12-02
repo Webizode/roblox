@@ -335,13 +335,15 @@ return {
 	-- and hats change nothing (kill test 13.11.2026: hitboxes differed between avatars). The server follows the ball's
 	-- arc through the body in fine steps; the zone it enters first decides: the tower column first (a throw from behind
 	-- where the tower really is in front of the head) makes it a normal hit. The column runs upright (the server does not know the lean) through the scoop
-	-- centres: from the bottom scoop, towerBack studs behind and towerUp above the HumanoidRootPart, scoopSpacing
-	-- (Config/Tower) up per further scoop, towerRadius round. Measured on the R15 rig in the 2-player test on
-	-- 31.10.2026 (Backpacks.seat): bottom scoop centre 2.24 behind, 0.68 above, scoop radius 1.05.
+	-- centres: from the bottom scoop, towerBack studs behind and towerUp above the HumanoidRootPart, up to the top
+	-- scoop's centre as the real stack has it (TowerStack, as drawn), towerRadius round. The bottom scoop's centre as
+	-- drawn in the playtest of 02.12.2026 (scoop sunk into the waffle, idle pose leaning back a little, avatar torso 1.7
+	-- high; the same with 1, 10 and 30 scoops): 0.43 to 0.57 above, 2.31 to 2.39 behind. Before: 0.68 and 2.24
+	-- (31.10.2026, the scoop on top of the old, smaller waffle's rim).
 	headZoneScale = 1.3,
 	headRadius = 0.6, -- studs
-	towerBack = 2.24,
-	towerUp = 0.68,
+	towerBack = 2.35,
+	towerUp = 0.5,
 	towerRadius = 1.05,
 	-- seconds down; no further hits land meanwhile. The knockdown animations' total: fall (fallLength), lying still
 	-- (fallHold), get-up (getUpLength / getUpSpeed) = 0.333 + 0.2 + 1.367 / 1.25 = 1.63 (tests/Combat.spec)
