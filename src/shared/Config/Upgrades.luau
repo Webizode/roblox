@@ -66,7 +66,7 @@ return {
 	-- The window's pictures (UpgradeController), cut out of the reference (vault: UI Vorschau/Upgrades, 1312 x 1199) on
 	-- 26.11.2026. The window has the plaque, the coin pill and the subtitle pill painted in, without their words (those
 	-- are live); the rows' area is the bare board. `tiles` per upgrade id (Equip Slots and Storage: the
-	-- user's icons since 27.11.2026), `blank` for an upgrade without a picture.
+	-- user's icons since 27.11.2026, Stability since 02.12.2026), `blank` for an upgrade without a picture.
 	art = {
 		-- upgrade_window_v2, 1024 x 936 (the reference scaled); 27.11.2026 its plaque redrawn evenly round (the first cut
 		-- filled the word with a rectangle that cut off the plaque's rounded top and bottom), the arrow in front of it
@@ -82,7 +82,9 @@ return {
 		subtitleFont = "builderSans",
 		tiles = {
 			cone = "rbxassetid://72850702647799", -- upgrade_tile_cone, 163 x 150
-			stability = "rbxassetid://92036833031286", -- upgrade_tile_stability
+			-- upgrade_tile_stability_v2, the user's cone with the green ring and arrow on the blue tile (02.12.2026; was
+			-- the "S" placeholder 92036833031286)
+			stability = "rbxassetid://78903242855686",
 			cart = "rbxassetid://91930440734542", -- upgrade_tile_cart
 			luck = "rbxassetid://95476453739057", -- upgrade_tile_luck
 			slots = "rbxassetid://137286727654591", -- upgrade_tile_slots_v2, the user's purple chest with slots (27.11.2026)
