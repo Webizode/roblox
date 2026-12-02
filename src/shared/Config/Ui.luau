@@ -4,7 +4,24 @@
 -- screen, so nothing is a fixed pixel size. The world's colours stay in Config/Palette, the rarity colours in
 -- Config/Flavors.rarityColors.
 
+-- The cartoon look of the Scoop Chest's window on the whole UI (user 28.11.2026: "größer, dicke Konturen, Schrift mit
+-- Kontur und Schatten nach unten, Glanz, Schlagschatten"). false draws the kit as before (for before/after pictures).
+local CARTOON = true
+
 return {
+	-- The cartoon look's values (only while CARTOON): every text of the roles in `drop` gets a dark copy of itself that
+	-- many design pixels below its letters (Theme.type) and the outline `stroke`; every kit surface (Theme.skin: pills,
+	-- squares, windows, cards) a soft dark copy of itself `shadow.drop` pixels below it; the HUD's buttons, pills and
+	-- texts the bigger sizes below and textScale times `textGrow`.
+	cartoon = {
+		on = CARTOON,
+		drop = { title = 4, heading = 3, button = 3, number = 3 },
+		stroke = { title = 5, heading = 3.5, button = 3.5, number = 3 },
+		dropColor = "#2B1209",
+		shadow = { drop = 5, transparency = 0.55, color = "#1A0A05" },
+		textGrow = 1.1,
+	},
+
 	-- icons cut out of the reference images (vault: Wobble Scoops/UI Vorschau/Icons), square, transparent
 	icons = {
 		plot = "rbxassetid://113523886784043", -- the house
@@ -313,6 +330,8 @@ return {
 	tvMargin = 0.05,
 	-- phones: shorter side at most this many pixels
 	phoneMaxSide = 500,
+	-- the cartoon look: the HUD this much bigger on PC and TV (touch screens are fitted to the thumb and the controls)
+	hudGrow = if CARTOON then 1.15 else 1,
 
 	-- where Roblox's touch controls sit, as shares of the screen (x, y from the top left, w, h): the thumbstick bottom
 	-- left, the jump button and the action buttons (Combat, Throw, Dash, ...) bottom right. Nothing of the HUD goes there.
@@ -326,8 +345,8 @@ return {
 	-- seconds (`touchHold` on touch screens, where they are also `touchScale` as big) and fade out in `fade`. The same
 	-- text again within `repeatAfter` seconds only pops the one standing. Each kind's colour is a token of `colors`.
 	toast = {
-		icon = 42,
-		stroke = 4,
+		icon = if CARTOON then 50 else 42,
+		stroke = if CARTOON then 5 else 4,
 		above = 16,
 		popFrom = 0.8,
 		pop = 0.18,

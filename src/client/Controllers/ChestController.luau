@@ -523,66 +523,16 @@ local function rainbow(parent: GuiObject): UIGradient
 	return gradient
 end
 
--- A word that pops (user 28.11.2026: "wie ein Aufkleber"): the kit's text with a thick dark outline and a dark copy of
--- it a little lower behind it as its shadow. The shadow follows the word's text, place, size, visibility and fading.
+-- A word that pops (user 28.11.2026: "wie ein Aufkleber"): the kit's text with a thick dark outline and the cartoon
+-- drop under its letters (UiKit Theme, since 29.11.2026 for the whole UI).
 local POP = LOOK.pop
 local function popText(role: string, step: string, props: { [string]: any }, options: { [string]: any }?): TextLabel
+	-- the kit's cartoon text (Theme.type: thick outline, the dark drop under the letters), with the chest's outline
 	local opts = options or {}
 	opts.stroke = true
 	opts.strokeColor = Color3.fromHex(POP.outline)
 	opts.strokeThickness = opts.strokeThickness or POP.stroke
-	local parent = props.Parent
-	props.Parent = nil
-	local label = Theme.text(role, step :: any, props, opts :: any)
-	local shadow = label:Clone()
-	shadow.Name = label.Name .. "Shadow"
-	shadow.RichText = false
-	shadow.TextColor3 = Color3.fromHex(POP.shadow)
-	shadow.ZIndex = label.ZIndex - 1
-	local function sync()
-		shadow.Text = string.gsub(label.Text, "<[^>]->", "")
-		shadow.Position = label.Position + UDim2.fromOffset(0, POP.shadowDrop)
-		shadow.Size = label.Size
-		shadow.AnchorPoint = label.AnchorPoint
-		shadow.Visible = label.Visible
-		shadow.TextTransparency = label.TextTransparency
-		shadow.ZIndex = label.ZIndex - 1
-	end
-	for _, property in { "Text", "Position", "Size", "Visible", "TextTransparency", "ZIndex", "AnchorPoint" } do
-		label:GetPropertyChangedSignal(property):Connect(sync)
-	end
-	-- the kit moves the main font down by its lift (UIPadding "Type", worked out from the label's own text size): the
-	-- copy keeps exactly the label's, else it sat a few pixels lower and the outline showed a jagged double edge
-	-- (user 29.11.2026, "25 / 75")
-	local pad = label:FindFirstChild("Type") :: UIPadding?
-	local shadowPad = shadow:FindFirstChild("Type") :: UIPadding?
-	if pad and shadowPad then
-		local function syncPad()
-			shadowPad.PaddingTop = pad.PaddingTop
-			shadowPad.PaddingBottom = pad.PaddingBottom
-			shadowPad.PaddingLeft = pad.PaddingLeft
-			shadowPad.PaddingRight = pad.PaddingRight
-		end
-		pad.Changed:Connect(syncPad)
-		syncPad()
-	end
-	local limit = label:FindFirstChildOfClass("UITextSizeConstraint")
-	local shadowLimit = shadow:FindFirstChildOfClass("UITextSizeConstraint")
-	if limit and shadowLimit then
-		limit.Changed:Connect(function()
-			shadowLimit.MaxTextSize = limit.MaxTextSize
-			shadowLimit.MinTextSize = limit.MinTextSize
-		end)
-	end
-	label.AncestryChanged:Connect(function()
-		if label.Parent == nil then
-			shadow:Destroy()
-		end
-	end)
-	sync()
-	shadow.Parent = parent
-	label.Parent = parent
-	return label
+	return Theme.text(role, step :: any, props, opts :: any)
 end
 
 -- A scoop's card as in the reference: the thick glossy rim in its rarity's colour (Divine a rainbow) round a dark shade
@@ -743,11 +693,9 @@ local function markForSale(cell: GuiButton, item: { [string]: any })
 		return
 	end
 	-- a stack: - n/x + over the bottom of the cell (the cell's own x4 goes)
-	for _, name in { "Count", "CountShadow" } do
-		local own = cell:FindFirstChild(name)
-		if own then
-			own:Destroy()
-		end
+	local own = cell:FindFirstChild("Count")
+	if own then
+		own:Destroy()
 	end
 	local row = Theme.frame({
 		Name = "Stepper",

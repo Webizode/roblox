@@ -229,8 +229,8 @@ return {
 			detailPanel = "#5A2E22", -- the Auto Sell view over the panels
 			detailDark = "#2A1712",
 			boostValue = "#8CF24A", -- the green of a boost's value
-			-- words that pop (user 28.11.2026): a thick dark outline and a dark copy a little lower as their shadow
-			pop = { outline = "#2B1209", shadow = "#2B1209", shadowDrop = 4, stroke = 3.5 },
+			-- words that pop (user 28.11.2026): a thick dark outline (the drop under the letters is the kit's cartoon look)
+			pop = { outline = "#2B1209", stroke = 3.5 },
 			-- the reference's pixels of everything live, per layout
 			layouts = {
 				list = {

@@ -51,6 +51,7 @@ export type Config = {
 	scale: { min: number, max: number },
 	tvMargin: number,
 	phoneMaxSide: number,
+	hudGrow: number?, -- the HUD this much bigger on PC and TV (Config/Ui, the cartoon look)
 	touchZones: { [string]: { x: number, y: number, w: number, h: number } },
 }
 
@@ -105,6 +106,10 @@ end
 -- The scale from design pixels to screen pixels.
 function UiLayout.scale(width: number, height: number, device: Device, config: Config): number
 	local scale = math.min(width / config.reference.width, height / config.reference.height)
+	-- the cartoon look draws the HUD bigger where there is room (PC, TV); touch screens keep their fitted size
+	if config.hudGrow and not UiLayout.isTouch(device) then
+		scale *= config.hudGrow
+	end
 	if UiLayout.isTouch(device) then
 		scale = math.max(scale, config.thumb / math.min(config.iconButton, config.wideButton.height))
 	end

@@ -14,6 +14,8 @@ local Theme = {}
 
 Theme.config = UiConfig
 Theme.icons = UiConfig.icons
+local CARTOON = UiConfig.cartoon
+Theme.cartoon = CARTOON.on
 
 -- the six rarities in order, common to golden (Config/Flavors.rarityColors)
 Theme.rarities = { "common", "uncommon", "rare", "epic", "legendary", "golden" }
@@ -112,6 +114,7 @@ export type TypeOptions = {
 	fit: boolean?, -- TextScaled inside the box, at most the role's size (UITextSizeConstraint), at least its min
 	align: Enum.TextXAlignment?, -- else the label keeps its own
 	stroke: boolean?, -- false: no outline even if the role has one; true: one even if it has none
+	drop: boolean?, -- false: no cartoon drop under the letters (Config/Ui.cartoon) even if the role has one
 	strokeColor: Color3?,
 	strokeThickness: number?, -- design pixels instead of the role's
 	padX: number?, -- design pixels instead of the role's inner space
@@ -119,6 +122,12 @@ export type TypeOptions = {
 }
 
 type Typed = { role: string, step: string, options: TypeOptions }
+-- the cartoon drop (see "the text's drop" below): its colour, and per label its face and the colours it was given
+local DROP_COLOR = Color3.fromHex(CARTOON.dropColor)
+local faces: { [Instance]: { face: TextLabel, color: Color3, strokeColor: Color3 } } = setmetatable(
+	{},
+	{ __mode = "k" }
+) :: any
 local typed: { [TextLabel | TextButton | TextBox]: Typed } = setmetatable({}, { __mode = "k" }) :: any
 
 local function device(): string
@@ -126,9 +135,17 @@ local function device(): string
 	return if plan then plan.device else "pc"
 end
 
--- The role at a step on this device (font, sizes, outline, inner space).
+-- The role at a step on this device (font, sizes, outline, inner space); in the cartoon look (Config/Ui.cartoon) with
+-- its thicker outline and a little bigger.
 function Theme.role(role: string, step: Step?): Typography.Resolved
-	return Typography.resolve(UiConfig :: any, role, step or "m", device())
+	local resolved = Typography.resolve(UiConfig :: any, role, step or "m", device())
+	if CARTOON.on then
+		local copy = table.clone(resolved)
+		copy.size = resolved.size * CARTOON.textGrow
+		copy.stroke = CARTOON.stroke[role] or resolved.stroke
+		return copy
+	end
+	return resolved
 end
 
 -- The Font of a role (for a TextButton's own text or a TextBox).
@@ -209,10 +226,132 @@ local function applyType(label: TextLabel | TextButton | TextBox, entry: Typed)
 		local made = stroke or child(label, "UIStroke", "TypeStroke") :: UIStroke
 		made.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
 		made.LineJoinMode = Enum.LineJoinMode.Round
-		made.Color = options.strokeColor or Theme.color("outline")
+		made.Color = if faces[label] then DROP_COLOR else options.strokeColor or Theme.color("outline")
 		made.Thickness = math.max(1, thickness)
 	elseif stroke then
 		stroke:Destroy()
+	end
+end
+
+-- ========================================================================================== the text's drop ===
+-- The cartoon look's words pop like stickers: a dark copy of the word a few pixels below it. A copy beside the label
+-- would take a place in a list layout, and a child is always drawn over its parent; so the label itself becomes the
+-- dark copy (its text colour and outline in the drop colour) and a child "TypeFace" over it, `drop` pixels higher,
+-- draws the word in the colour the label was given. Whatever the game sets on the label (text, colour, transparency,
+-- alignment, the outline's colour) the face follows. Not for rich text: its own colours would colour the copy.
+
+local FOLLOW = {
+	"Text",
+	"TextTransparency",
+	"TextXAlignment",
+	"TextYAlignment",
+	"TextScaled",
+	"TextSize",
+	"TextWrapped",
+	"TextTruncate",
+	"LineHeight",
+	"FontFace",
+	"MaxVisibleGraphemes",
+}
+
+local function removeDrop(label: TextLabel | TextButton)
+	local entry = faces[label]
+	if not entry then
+		return
+	end
+	faces[label] = nil
+	entry.face:Destroy()
+	label.TextColor3 = entry.color
+	local stroke = label:FindFirstChild("TypeStroke") :: UIStroke?
+	if stroke then
+		stroke.Color = entry.strokeColor
+	end
+end
+
+local function addDrop(label: TextLabel | TextButton, drop: number)
+	local entry = faces[label]
+	local face: TextLabel
+	if entry then
+		face = entry.face
+	else
+		face = Instance.new("TextLabel")
+		face.Name = "TypeFace"
+		face.BackgroundTransparency = 1
+		face.Active = false
+		face.Size = UDim2.fromScale(1, 1)
+		local made = { face = face, color = label.TextColor3, strokeColor = Theme.color("outline") }
+		entry = made
+		faces[label] = made
+		for _, property in FOLLOW do
+			(face :: any)[property] = (label :: any)[property]
+			label:GetPropertyChangedSignal(property):Connect(function()
+				if faces[label] then
+					(face :: any)[property] = (label :: any)[property]
+				end
+			end)
+		end
+		label:GetPropertyChangedSignal("TextColor3"):Connect(function()
+			local current = faces[label]
+			if current and label.TextColor3 ~= DROP_COLOR then
+				current.color = label.TextColor3
+				current.face.TextColor3 = label.TextColor3
+				label.TextColor3 = DROP_COLOR
+			end
+		end)
+		label:GetPropertyChangedSignal("RichText"):Connect(function()
+			if label.RichText then
+				removeDrop(label)
+			end
+		end)
+		label:GetPropertyChangedSignal("ZIndex"):Connect(function()
+			face.ZIndex = label.ZIndex
+		end)
+		face.TextColor3 = made.color
+		label.TextColor3 = DROP_COLOR
+		face.Parent = label
+	end
+	local current = entry :: { face: TextLabel, color: Color3, strokeColor: Color3 }
+	face.Position = UDim2.fromOffset(0, -drop)
+	face.ZIndex = label.ZIndex
+	-- the label's padding moves its text: the face is a child inside that padding, so it needs none of its own
+	local limit = label:FindFirstChild("TypeLimit") :: UITextSizeConstraint?
+	local faceLimit = face:FindFirstChild("TypeLimit") :: UITextSizeConstraint?
+	if limit then
+		local made = faceLimit or Instance.new("UITextSizeConstraint")
+		made.Name = "TypeLimit"
+		made.MaxTextSize = limit.MaxTextSize
+		made.MinTextSize = limit.MinTextSize
+		made.Parent = face
+	elseif faceLimit then
+		faceLimit:Destroy()
+	end
+	local stroke = label:FindFirstChild("TypeStroke") :: UIStroke?
+	local faceStroke = face:FindFirstChild("TypeStroke") :: UIStroke?
+	if stroke then
+		if stroke.Color ~= DROP_COLOR then
+			current.strokeColor = stroke.Color
+		end
+		local made = faceStroke or Instance.new("UIStroke")
+		made.Name = "TypeStroke"
+		made.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+		made.LineJoinMode = Enum.LineJoinMode.Round
+		made.Thickness = stroke.Thickness
+		made.Color = current.strokeColor
+		made.Transparency = stroke.Transparency
+		made.Parent = face
+		stroke.Color = DROP_COLOR
+		if not stroke:GetAttribute("TypeFollowed") then
+			stroke:SetAttribute("TypeFollowed", true)
+			stroke:GetPropertyChangedSignal("Transparency"):Connect(function()
+				local now = faces[label]
+				local followed = now and now.face:FindFirstChild("TypeStroke") :: UIStroke?
+				if followed then
+					followed.Transparency = stroke.Transparency
+				end
+			end)
+		end
+	elseif faceStroke then
+		faceStroke:Destroy()
 	end
 end
 
@@ -221,6 +360,7 @@ function Theme.type(label: TextLabel | TextButton | TextBox, role: string, step:
 	local entry = { role = role, step = step or "m", options = options or {} }
 	typed[label] = entry
 	applyType(label, entry)
+	Theme.dropFor(label)
 	-- a face drawn in capitals (Config/Ui faces `caps`: Luckiest Guy, whose small letters are odd capitals) gets its
 	-- words upper-cased, also when the text changes later; rich text keeps its case (its tags would break)
 	local face = Typography.face(UiConfig :: any, role)
@@ -236,13 +376,33 @@ function Theme.type(label: TextLabel | TextButton | TextBox, role: string, step:
 	end
 end
 
+-- The cartoon drop for a typed text, if its role has one and it is no rich text or text box (again after the device
+-- changed its size or outline).
+function Theme.dropFor(label: TextLabel | TextButton | TextBox)
+	local entry = typed[label]
+	if not entry or label:IsA("TextBox") then
+		return
+	end
+	local drop = if CARTOON.on then CARTOON.drop[entry.role] else nil
+	if entry.options.drop == false or not drop or (label :: TextLabel).RichText then
+		removeDrop(label :: any)
+		return
+	end
+	addDrop(label :: any, drop * (entry.options.scale or 1))
+end
+
 -- Changes only the outline colour of a typed text (a card in a rarity's colour).
 function Theme.setStrokeColor(label: TextLabel | TextButton | TextBox, color: Color3)
 	local entry = typed[label]
 	if entry then
 		entry.options.strokeColor = color
 	end
-	local stroke = label:FindFirstChild("TypeStroke") :: UIStroke?
+	local drop = faces[label]
+	local target: Instance = if drop then drop.face else label
+	if drop then
+		drop.strokeColor = color
+	end
+	local stroke = target:FindFirstChild("TypeStroke") :: UIStroke?
 	if stroke then
 		stroke.Color = color
 	end
@@ -252,6 +412,7 @@ Screen.onChanged(function()
 	for label, entry in typed do
 		if label.Parent then
 			applyType(label, entry)
+			Theme.dropFor(label)
 		end
 	end
 end)
@@ -302,6 +463,37 @@ function Theme.skin(parent: GuiObject, kind: string, height: number, color: Colo
 	image.ZIndex = 2
 	image.Parent = parent
 	local inset = spec.inset
+	-- the cartoon look's drop shadow: the same picture, dark and see-through, a few pixels lower, under the surface
+	-- (it follows the surface's picture, place, size, visibility and layer)
+	local shadow: ImageLabel? = nil
+	if CARTOON.on and not parent:GetAttribute("NoSkinShadow") then
+		local look = CARTOON.shadow
+		local made = Instance.new("ImageLabel")
+		made.Name = "SkinShadow"
+		made.BackgroundTransparency = 1
+		made.ScaleType = Enum.ScaleType.Slice
+		made.ImageColor3 = Color3.fromHex(look.color)
+		made.ImageTransparency = look.transparency
+		made.Size = UDim2.fromScale(1, 1)
+		made.Position = UDim2.fromOffset(0, look.drop)
+		made.ZIndex = image.ZIndex - 1
+		made.Parent = parent
+		image:GetPropertyChangedSignal("ZIndex"):Connect(function()
+			made.ZIndex = image.ZIndex - 1
+		end)
+		image:GetPropertyChangedSignal("Visible"):Connect(function()
+			made.Visible = image.Visible
+		end)
+		image:GetPropertyChangedSignal("ImageTransparency"):Connect(function()
+			made.ImageTransparency = look.transparency + (1 - look.transparency) * image.ImageTransparency
+		end)
+		image.AncestryChanged:Connect(function()
+			if image.Parent == nil then
+				made:Destroy()
+			end
+		end)
+		shadow = made
+	end
 	local function setColor(newColor: Color3?)
 		local entry = spec.neutral
 		local tint = Color3.new(1, 1, 1)
@@ -320,6 +512,11 @@ function Theme.skin(parent: GuiObject, kind: string, height: number, color: Colo
 		image.ImageColor3 = tint
 		image.SliceCenter = Rect.new(inset[1], inset[2], entry.w - inset[3], entry.h - inset[4])
 		image.SliceScale = spec.scale or height / entry.h
+		if shadow then
+			shadow.Image = image.Image
+			shadow.SliceCenter = image.SliceCenter
+			shadow.SliceScale = image.SliceScale
+		end
 	end
 	setColor(color)
 	return { image = image, setColor = setColor }
