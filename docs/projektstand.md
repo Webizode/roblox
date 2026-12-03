@@ -610,7 +610,7 @@ Sorten (Erdbeere, Minze, Chili), Animationen und Partikel separat vereinbaren.
   - **Treffer-Zone** im Playtest neu vermessen: `Config/Combat` towerUp 0,5, towerBack 2,35.
   - **Texturen vorgeladen** (`ScoopModel.preload` beim Start): vorher war eine Sorte beim ersten Auftauchen Sekunden lang grau.
   - **Blender-Waffel im Place** (03.12.2026): `Backpack_Waffle.fbx` per Open Cloud hochgeladen (Asset 84469940027292, kam 100-fach zu groß an, auf 1:1 gesetzt; die Größe setzt der Client ohnehin aus `Config/Backpack.meshes`), `ReplicatedStorage.BackpackKit` gebaut, Place v738. Der runde Schoko-Rand umschließt die unterste Kugel, die Glasur hat die Plot-Farbe.
-  - **Offen:** Frosted Melon hinten abgeschnitten, Bubblegum unten offen.
+  - **Modelle nachgebessert** (03.12.2026): Bubblegum war eine hohle Kuppel, in Blender mit flachem Boden geschlossen (`assets/TowerScoops/close_bottom.py`). Frosted Melon (hinten abgeschnitten) und Arctic Coconut (glasig) je einmal neu aus Meshy mit neuer Referenz (oben glatt, nichts oben), beide Rückseiten sauber; 66 Credits (`meshy/ledger_2026-12-03.md`). Formen neu gemessen, Place v740.
 ---
 
 ## 8. Reihenfolge

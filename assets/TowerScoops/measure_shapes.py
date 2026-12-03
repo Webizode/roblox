@@ -10,8 +10,8 @@ Source: the newest LOD0 FBX of each flavor in Desktop/roblox-assets/TowerScoops/
 were uploaded; a later round replaces an earlier one). Placed as build_meshy.py writes them: 1 unit = 1 stud, Z up,
 the scoop's centre at the origin.
 
-A hole in the underside (bubblegum's mesh is open below, up to 0.8 from the axis) counts as the flat bottom at
--DRIP there, else the next scoop would sink into it.
+A hole in the underside counts as the flat bottom at -DRIP there, else the next scoop would sink into it (bubblegum
+was a hollow shell until close_bottom.py gave it a bottom on 03.12.2026).
 
 Run inside Blender (Blender MCP); it imports into a scene of its own and removes it again:
     ASSET_DIR = r"<repo>/assets/TowerScoops"
@@ -31,7 +31,7 @@ REPO = os.path.dirname(os.path.dirname(ASSET_DIR))
 OUT = os.path.join(REPO, "src", "shared", "Config", "ScoopShapes.luau")
 FBX_ROOT = os.path.join(os.path.expanduser("~"), "Desktop", "roblox-assets", "TowerScoops", "meshy_scoops")
 # the rounds of tower scoops (build_meshy.py ROUND); "show" and "ring" hold other placements of the same meshes
-ROUNDS = ("legendary_epic", "rare", "uncommon", "common", "fix_18", "neu_8")
+ROUNDS = ("legendary_epic", "rare", "uncommon", "common", "fix_18", "neu_8", "fix_bottom", "retry_back")
 
 STEP = 0.1  # studs between two sampled distances from the axis
 SAMPLES = 12  # 0 to 1.1

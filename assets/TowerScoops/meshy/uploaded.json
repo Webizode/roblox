@@ -291,5 +291,18 @@
  "vanilla_LOD0.fbx": "rbxassetid://88217945976056",
  "vanilla_LOD1.fbx": "rbxassetid://92568530868513",
  "watermelon_LOD0.fbx": "rbxassetid://109176223120494",
- "watermelon_LOD1.fbx": "rbxassetid://116507243951247"
+ "watermelon_LOD1.fbx": "rbxassetid://116507243951247",
+ "fix_bottom/bubblegum_LOD0.fbx": "rbxassetid://80042613218601",
+ "fix_bottom/bubblegum_LOD1.fbx": "rbxassetid://135026484881136",
+ "retry_back/frosted_melon_LOD0.fbx": "rbxassetid://70819506685727",
+ "retry_back/frosted_melon_LOD1.fbx": "rbxassetid://104181710625463",
+ "retry_back/arctic_coconut_LOD0.fbx": "rbxassetid://131349987805959",
+ "retry_back/arctic_coconut_LOD1.fbx": "rbxassetid://90101850014820",
+ "retry_back/frosted_melon_color.png": "rbxassetid://123026228603642",
+ "retry_back/frosted_melon_normal.png": "rbxassetid://110796087538212",
+ "retry_back/frosted_melon_rough.png": "rbxassetid://133998827729294",
+ "retry_back/arctic_coconut_color.png": "rbxassetid://114687064032128",
+ "retry_back/arctic_coconut_normal.png": "rbxassetid://131908553150068",
+ "retry_back/arctic_coconut_rough.png": "rbxassetid://124782624261527",
+ "Backpack_Waffle.fbx": "rbxassetid://84469940027292"
 }
